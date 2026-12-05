@@ -6,10 +6,10 @@ namespace SiberVarlik.Core.Interfaces;
 
 public interface IVarlikService
 {
-    List<SiberVarlik> TumVarliklariGetir();
-    SiberVarlik VarlikGetir(int id);
-    void VarlikEkle(SiberVarlik varlik);
-    void VarlikGuncelle(SiberVarlik varlik);
+    List<Entities.SiberVarlik> TumVarliklariGetir();
+    Entities.SiberVarlik VarlikGetir(int id);
+    void VarlikEkle(Entities.SiberVarlik varlik);
+    void VarlikGuncelle(Entities.SiberVarlik varlik);
     void VarlikSil(int id);
     double VarlikToplamRiskSkoruHesapla(int varlikId);
 }
