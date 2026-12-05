@@ -1,0 +1,28 @@
+# Visual Studio & .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.pdb
+*.tmp
+TestResults/
+packages/
+
+# Veritabanı ve Yerel Gizli Ayarlar (API Anahtarları & Connection String)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+appsettings.local.json
+.env
+.env.*
+secrets.json
+
+# Dışa Aktarılan Geçici Raporlar
+exports/
+*.xlsx
+*.pdf
