@@ -14,23 +14,24 @@
 
 ## 2. Özet ve Projenin Amacı
 
-Kurumların dijital altyapıları büyüdükçe sunucular, ağ cihazları ve web uygulamaları üzerindeki güvenlik açıklarını (CVE) manuel tablolarla takip etmek zorlaşmaktadır. Bu projenin amacı; Nesne Tabanlı Programlama (OOP) ilkelerini gerçek bir masaüstü uygulamasında birleştirerek siber varlıkların envanterini tutan, zafiyetlerin CVSS skorlarına ve varlık kritikliğine göre polimorfik risk hesabı yapan, aksiyon geçmişini kayıt altına alan ve yapay zeka destekli çözüm önerileri sunan bir **Siber Varlık ve Zafiyet Yönetim Sistemi** geliştirmektir.
+Kurumların dijital altyapıları genişledikçe sunucular, ağ cihazları, web uygulamaları ve veritabanları üzerindeki güvenlik açıklarını (CVE) manuel tablolarla takip etmek sürdürülemez hale gelmektedir. Bu projenin amacı; Nesne Tabanlı Programlama (OOP) ilkelerini ve tasarım desenlerini gerçek bir masaüstü uygulamasında bir araya getirerek siber varlık envanterini yöneten, CVSS ve SLA kurallarına göre polimorfik risk hesabı yapan, aksiyon ve sistem denetim geçmişini kayıt altına alan, uygulama güvenliği testlerinden geçmiş ve yapay zeka destekli çözüm önerileri sunan kurumsal seviyede bir **Siber Varlık ve Zafiyet Yönetim Sistemi** geliştirmektir.
 
 ---
 
 ## 3. Kullanılan Teknolojiler
 
 - **Geliştirme Ortamı ve Dil:** Visual Studio 2026, C# ve .NET 10.0 (`net10.0-windows`)
-- **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`XtraForm`, `XtraTabControl`, `GridControl`, `GridView`, `LookUpEdit`, `SpinEdit`, `MemoEdit`, `XtraMessageBox`, Excel/PDF export)
-- **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`Microsoft.EntityFrameworkCore.Sqlite`)
-- **Yapay Zeka Entegrasyonu:** Google Gemini REST API (`HttpClient`) ve çevrimdışı durumlar için yerel kural/skorlama tabanlı analiz motoru
+- **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`AccordionControl`, `NavigationFrame`, `GridControl`, `GridView`, `ChartControl`, `PrintableComponentLink`, `ToggleSwitch`, `LookUpEdit`, `SpinEdit`, `XtraMessageBox`, WXI Açık/Koyu tema)
+- **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`AppDbContextFactory`, Code-First TPH Kalıtım, SQLite Online Backup API)
+- **Yapay Zeka Entegrasyonu:** Google Gemini REST API (`HttpClient`, `x-goog-api-key` başlığı, prompt sınırlandırma) + çevrimdışı yerel akıllı analiz motoru
+- **Test ve Güvenlik Doğrulaması:** xUnit (44 adet birim, entegrasyon ve güvenlik testi)
 - **Sürüm Kontrolü:** Git & GitHub
 
 ---
 
-## 4. Veritabanı Tasarımı (Tablolar ve İlişkiler)
+## 4. Veritabanı Tasarımı (5 İlişkisel Tablo ve ER Şeması)
 
-Veritabanında **4 ilişkisel tablo** bulunmaktadır: `SiberVarliklar` (TPH kalıtım ile `Sunucu`, `AgCihazi`, `WebUygulama`), `Zafiyetler`, `Sorumlular` ve `AksiyonKayitlari`.
+Veritabanında **5 ilişkisel tablo** yer almaktadır: `SiberVarliklar` (TPH kalıtım: `Sunucu`, `AgCihazi`, `WebUygulama`, `Veritabani`), `Zafiyetler`, `Sorumlular`, `AksiyonKayitlari` ve `DenetimKayitlari`.
 
 ```mermaid
 erDiagram
@@ -41,7 +42,7 @@ erDiagram
 
     SiberVarliklar {
         int Id PK
-        string VarlikTipi "Sunucu | AgCihazi | WebUygulama"
+        string VarlikTipi "Sunucu | AgCihazi | WebUygulama | Veritabani"
         string Ad
         string IpAdresi
         string Lokasyon
@@ -53,6 +54,9 @@ erDiagram
         bool InternetErisimiVarMi
         string Url
         string KimlikDogrulamaTipi
+        string VeritabaniMotoru
+        int Port
+        bool SifrelemeAktifMi
     }
 
     Zafiyetler {
@@ -60,6 +64,7 @@ erDiagram
         string CveKodu
         string Baslik
         string Aciklama
+        int Kategori
         double CvssSkoru
         int Durum
         datetime TespitTarihi
@@ -71,9 +76,10 @@ erDiagram
     Sorumlular {
         int Id PK
         string AdSoyad
-        string Eposta
+        string Eposta UK
         string Departman
         string Unvan
+        bool AktifMi
     }
 
     AksiyonKayitlari {
@@ -84,13 +90,23 @@ erDiagram
         string Notlar
         datetime AksiyonTarihi
     }
+
+    DenetimKayitlari {
+        int Id PK
+        datetime OlayTarihi
+        int OlayTipi
+        string HedefVarlik
+        int HedefId
+        string Aciklama
+        string Kullanici
+    }
 ```
 
 ---
 
 ## 5. Sınıf Yapısı, Mimari ve OOP Kavramları
 
-Uygulama 4 katmanlı mimari (`Core`, `Data`, `Business`, `UI`) ile tasarlanmıştır.
+Uygulama 4 katmanlı mimari (`Core`, `Data`, `Business`, `UI`) ve ayrı bir test katmanı (`Tests`) ile geliştirilmiştir.
 
 ```mermaid
 classDiagram
@@ -108,6 +124,7 @@ classDiagram
         +VarlikDurumu Durum
         +abstract string VarlikTipiAdi
         +abstract double RiskCarpaniHesapla()
+        +abstract int VarsayilanTaramaPortuGetir()
         +virtual string TeknikOzetGetir()
     }
     class SunucuVarlik {
@@ -125,48 +142,69 @@ classDiagram
         +string KimlikDogrulamaTipi
         +override double RiskCarpaniHesapla()
     }
+    class VeritabaniVarlik {
+        +string VeritabaniMotoru
+        +int Port
+        +bool SifrelemeAktifMi
+        +override double RiskCarpaniHesapla()
+    }
+    class IRiskHesaplamaStratejisi {
+        <<interface>>
+        +string StratejiAdi
+        +double VarlikRiskSkoruHesapla(SiberVarlik, IEnumerable~Zafiyet~)
+    }
 
     BaseEntity <|-- SiberVarlik
     SiberVarlik <|-- SunucuVarlik
     SiberVarlik <|-- AgCihaziVarlik
     SiberVarlik <|-- WebUygulamaVarlik
+    SiberVarlik <|-- VeritabaniVarlik
+    IRiskHesaplamaStratejisi <|.. StandartCvssRiskStratejisi
+    IRiskHesaplamaStratejisi <|.. SlaAgirlikliKurumsalRiskStratejisi
 ```
 
-| OOP Kavramı | Uygulamadaki Yeri |
+| OOP Kavramı / Desen | Uygulamadaki Yeri |
 | :--- | :--- |
-| **Kapsülleme** | `SiberVarlik.IpAdresi`, `Zafiyet.CvssSkoru`, `SunucuVarlik.AcikPortSayisi`, `Sorumlu.Eposta` property doğrulamaları |
-| **Kalıtım & Soyut Sınıflar** | `BaseEntity` ve `SiberVarlik` soyut sınıflarından türeyen 3 farklı varlık alt sınıfı |
-| **Çok Biçimlilik** | `RiskCarpaniHesapla()` ve `TeknikOzetGetir()` metotlarının her varlık türünde farklı çalışması |
-| **Arayüzler & Generic** | `IRepository<T>`, `IVarlikService`, `IZafiyetService`, `IYapayZekaServisi`, `Dictionary<KritiklikSeviyesi, int>` |
-| **İstisna Yönetimi** | `DogrulamaException`, `KayitBulunamadiException` ve UI `try/catch` blokları |
+| **Kapsülleme** | `SiberVarlik.IpAdresi`, `WebUygulamaVarlik.Url` (`http/https` şema kontrolü), `Zafiyet.CveKodu`, `Zafiyet.CvssSkoru`, `Sorumlu.Eposta` |
+| **Kalıtım & Soyut Sınıflar** | `BaseEntity` ve `SiberVarlik` soyut sınıflarından türeyen 4 somut varlık sınıfı |
+| **Çok Biçimlilik** | `RiskCarpaniHesapla()`, `VarsayilanTaramaPortuGetir()` ve `TeknikOzetGetir()` |
+| **Strategy Tasarım Deseni** | `IRiskHesaplamaStratejisi` (`StandartCvssRiskStratejisi` & `SlaAgirlikliKurumsalRiskStratejisi`) |
+| **Factory & Repository Desenleri** | `IAppDbContextFactory`, `IRepository<T>` / `GenericRepository<T>` |
+| **İstisna Yönetimi** | `DogrulamaException`, `KayitBulunamadiException`, `IsKuraliException` ve global UI yakalayıcıları |
 
 ---
 
 ## 6. Ekran Görüntüleri ile Uygulamanın Tanıtımı
 
-*(Uygulamayı Visual Studio veya `dotnet run` ile çalıştırdıktan sonra aşağıdaki ekran görüntülerini ekleyiniz:)*
-- Şekil 1: Özet Pano (Dashboard) ve Polimorfik Risk Sıralaması
-- Şekil 2: Siber Varlıklar Listesi ve Ekleme/Düzenleme Ekranı
-- Şekil 3: Zafiyet Yönetimi, Aksiyon Geçmişi ve PDF/Excel Aktarımı
-- Şekil 4: Yapay Zeka Güvenlik Asistanı ve Zafiyet Çözüm Önerisi
+*(Uygulamayı çalıştırdıktan sonra aşağıdaki ekran görüntülerini rapora ekleyiniz:)*
+- Şekil 1: Genel Bakış (Dashboard) — KPI Kartları, DevExpress Grafikleri ve Risk Stratejisi Değişimi
+- Şekil 2: Siber Varlık Envanteri — 4 Alt Tür, Filtreleme ve Erişilebilirlik Testi
+- Şekil 3: Zafiyet Yönetimi — CVSS/SLA Renklendirme, Aksiyon Geçmişi ve AI Çözüm Önerisi
+- Şekil 4: Güvenlik Ekibi (Sorumlular) ve İş Yükü Takibi
+- Şekil 5: Yapay Zeka Güvenlik Asistanı, Raporlama/Yedekleme ve Denetim Günlüğü (Açık/Koyu Tema)
 
 ---
 
-## 7. Karşılaşılan Zorluklar ve Çözümler
+## 7. Karşılaşılan Zorluklar, Güvenlik Testleri ve Çözümler
 
-1. **Kalıtımlı Sınıfların Veritabanında Saklanması:** `SiberVarlik` soyut sınıfı ve 3 alt sınıfının tek bir ilişkisel yapıda tutulması için Entity Framework Core'un **TPH (Table-Per-Hierarchy)** `HasDiscriminator` özelliği kullanılmıştır.
-2. **Ad Alanı (Namespace) ve Sınıf Adı Çakışması:** `SiberVarlik` kök ad alanı ile `SiberVarlik` sınıf adı arasındaki çakışma `Entities.SiberVarlik` / `Core.Entities.SiberVarlik` nitelemeleri ile çözülmüştür.
-3. **API Anahtarı Güvenliği ve Çevrimdışı Çalışabilirlik:** Yapay zeka API anahtarı kaynak koda gömülmeden ortam değişkeni ve `.gitignore` içindeki yerel dosyadan okunacak şekilde tasarlanmış; anahtar olmadığında yerel analiz motoruna düşen bir fallback mekanizması eklenmiştir.
+1. **EF Core Uzun Ömürlü DbContext Tracking Çakışması:** Tek paylaşımlı `AppDbContext` yerine işlem bazlı kısa ömürlü bağlam üreten `AppDbContextFactory` mimarisine geçilerek çakışmalar giderildi.
+2. **Önceki Sürüm SQLite Şemasıyla Uyumluluk:** `DatabaseSeeder` içine `PRAGMA table_info` tabanlı otomatik şema yükseltici eklendi ve entegrasyon testiyle doğrulandı.
+3. **Uygulama Güvenliği Denetimi (44 xUnit Testi ile Doğrulandı):**
+   - **API Anahtarı Sızıntısı Riski:** Gemini API anahtarı URL query string'den kaldırılıp `x-goog-api-key` HTTP başlığına taşındı; model adı path traversal'a karşı regex ile sınırlandırıldı.
+   - **CSV Formula Injection (DDE):** Boşlukla başlayanlar dahil `=`, `+`, `-`, `@` karakterli hücreler güvenli CSV aktarımında etkisizleştirildi.
+   - **HTML Rapor XSS ve URL Şema Enjeksiyonu:** HTML çıktılarının tamamı `HtmlEncode` edildi; `WebUygulamaVarlik.Url` alanında `javascript:` ve `file:` şemaları engellendi.
+   - **SQL Injection & Yedekleme Güvenliği:** EF Core parametrik sorguları ve SQLite Online Backup yol/uzantı kontrolleri test edildi.
 
 ---
 
 ## 8. Sonuç, GitHub Bağlantısı ve Kaynaklar
 
-Proje prototipi tüm temel OOP gereksinimlerini, EF Core SQLite ilişkisel veritabanı yapısını, DevExpress WinForms arayüzünü ve yapay zeka entegrasyonunu çalışır durumda bir araya getirmektedir.
+Proje; tüm OOP gereksinimlerini, 5 ilişkisel tablolu EF Core SQLite veritabanını, modern DevExpress WinForms arayüzünü, yapay zeka entegrasyonunu ve 44 otomatik fonksiyonel/güvenlik testini eksiksiz karşılayacak şekilde tamamlanmıştır.
 
 - **GitHub Deposu:** https://github.com/agumusfu/SiberVarlikZafiyetYonetim
-- **Yapay Zeka Kullanım Beyanı:** Uygulama içinde Google Gemini API tabanlı zafiyet çözüm önerisi/asistan özelliği geliştirilmiş; ayrıca prototip mimarisinin oluşturulması ve dokümantasyon sürecinde yapay zeka kod asistanından yararlanılmıştır.
+- **Yapay Zeka Kullanım Beyanı:** Uygulama içinde Google Gemini API destekli güvenlik asistanı ve zafiyet çözüm önerisi modülü geliştirilmiş; ayrıca yazılım geliştirme, güvenlik testi ve dokümantasyon süreçlerinde yapay zeka kod asistanından yararlanılmıştır.
 - **Kaynaklar:**
-  - Microsoft Entity Framework Core Dokümantasyonu: https://learn.microsoft.com/ef/core
-  - DevExpress WinForms Dokümantasyonu: https://docs.devexpress.com/WindowsForms
-  - Google Gemini API Dokümantasyonu: https://ai.google.dev
+  - Microsoft Entity Framework Core Belgeleri: https://learn.microsoft.com/ef/core
+  - DevExpress WinForms Belgeleri: https://docs.devexpress.com/WindowsForms
+  - OWASP CSV Injection & XSS Prevention Cheat Sheets: https://cheatsheetseries.owasp.org
+  - Google Gemini API Belgeleri: https://ai.google.dev
