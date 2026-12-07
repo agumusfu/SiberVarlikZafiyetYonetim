@@ -1,3 +1,4 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using SiberVarlik.Core.Entities;
@@ -17,10 +18,10 @@ public class VarlikEditForm : XtraForm
     private ComboBoxEdit _cmbKritiklik = null!;
     private ComboBoxEdit _cmbDurum = null!;
 
-    // Alt sınıfa özel alanlar
     private LabelControl _lblOzel1 = null!;
     private TextEdit _txtOzel1 = null!;
     private LabelControl _lblOzel2 = null!;
+    private PanelControl _pnlOzel2 = null!;
     private TextEdit _txtOzel2 = null!;
     private SpinEdit _spnPort = null!;
     private CheckEdit _chkBayrak = null!;
@@ -33,7 +34,8 @@ public class VarlikEditForm : XtraForm
     {
         _mevcutVarlik = mevcutVarlik;
         Text = mevcutVarlik == null ? "Yeni Siber Varlık Ekle" : "Siber Varlık Düzenle";
-        Size = new Size(520, 520);
+        Size = new Size(580, 520);
+        MinimumSize = new Size(540, 490);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -43,90 +45,111 @@ public class VarlikEditForm : XtraForm
         VerileriDoldur();
     }
 
+    private static LabelControl Etiket(string metin)
+    {
+        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        return l;
+    }
+
     private void BilesenleriOlustur()
     {
-        var panel = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(18) };
-        Controls.Add(panel);
-
-        int y = 20;
-        int labelX = 22;
-        int inputX = 185;
-        int inputW = 290;
-
-        void EkleSatir(string baslik, Control kontrol)
+        var duzen = new TableLayoutPanel
         {
-            panel.Controls.Add(new LabelControl { Text = baslik, Location = new Point(labelX, y + 5) });
-            kontrol.Location = new Point(inputX, y);
-            kontrol.Width = inputW;
-            panel.Controls.Add(kontrol);
-            y += 38;
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 10,
+            Padding = new Padding(20, 18, 20, 14)
+        };
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < 9; i++)
+            duzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        int r = 0;
+        void SatirEkle(string baslik, Control kontrol)
+        {
+            kontrol.Dock = DockStyle.Fill;
+            kontrol.Margin = new Padding(0, 0, 0, 10);
+            duzen.Controls.Add(Etiket(baslik), 0, r);
+            duzen.Controls.Add(kontrol, 1, r);
+            r++;
         }
 
         _cmbTip = new ComboBoxEdit();
         _cmbTip.Properties.Items.AddRange(new object[] { "Sunucu", "Ağ Cihazı", "Web Uygulaması", "Veritabanı" });
         _cmbTip.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbTip.SelectedIndexChanged += (_, _) => AltSinifAlanlariniGuncelle();
-        EkleSatir("Varlık Tipi:", _cmbTip);
+        SatirEkle("Varlık Tipi:", _cmbTip);
 
         _txtAd = new TextEdit();
         _txtAd.Properties.NullValuePrompt = "Örn: PRD-APP-02";
-        EkleSatir("Varlık Adı:", _txtAd);
+        SatirEkle("Varlık Adı:", _txtAd);
 
         _txtIp = new TextEdit();
         _txtIp.Properties.NullValuePrompt = "Örn: 10.20.1.50";
-        EkleSatir("IP Adresi (IPv4/IPv6):", _txtIp);
+        SatirEkle("IP Adresi (IPv4/IPv6):", _txtIp);
 
         _txtLokasyon = new TextEdit { Text = "Merkez Veri Merkezi" };
-        EkleSatir("Lokasyon / VLAN:", _txtLokasyon);
+        SatirEkle("Lokasyon / VLAN:", _txtLokasyon);
 
         _cmbKritiklik = new ComboBoxEdit();
         _cmbKritiklik.Properties.Items.AddRange(Enum.GetValues(typeof(KritiklikSeviyesi)));
         _cmbKritiklik.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        EkleSatir("Kritiklik Seviyesi:", _cmbKritiklik);
+        SatirEkle("Kritiklik Seviyesi:", _cmbKritiklik);
 
         _cmbDurum = new ComboBoxEdit();
         _cmbDurum.Properties.Items.AddRange(Enum.GetValues(typeof(VarlikDurumu)));
         _cmbDurum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        EkleSatir("Varlık Durumu:", _cmbDurum);
+        SatirEkle("Varlık Durumu:", _cmbDurum);
 
-        // Alt sınıf alanları
-        _lblOzel1 = new LabelControl { Location = new Point(labelX, y + 5) };
-        _txtOzel1 = new TextEdit { Location = new Point(inputX, y), Width = inputW };
-        panel.Controls.Add(_lblOzel1);
-        panel.Controls.Add(_txtOzel1);
-        y += 38;
+        _lblOzel1 = Etiket("İşletim Sistemi:");
+        _txtOzel1 = new TextEdit { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 10) };
+        duzen.Controls.Add(_lblOzel1, 0, r);
+        duzen.Controls.Add(_txtOzel1, 1, r);
+        r++;
 
-        _lblOzel2 = new LabelControl { Location = new Point(labelX, y + 5) };
-        _txtOzel2 = new TextEdit { Location = new Point(inputX, y), Width = inputW };
-        _spnPort = new SpinEdit { Location = new Point(inputX, y), Width = inputW };
+        _lblOzel2 = Etiket("Açık Port Sayısı:");
+        _pnlOzel2 = new PanelControl { Dock = DockStyle.Fill, Height = 30, BorderStyle = BorderStyles.NoBorder, Margin = new Padding(0, 0, 0, 10) };
+        _txtOzel2 = new TextEdit { Dock = DockStyle.Fill };
+        _spnPort = new SpinEdit { Dock = DockStyle.Fill };
         _spnPort.Properties.IsFloatValue = false;
         _spnPort.Properties.MinValue = 0;
         _spnPort.Properties.MaxValue = 65535;
-        _chkBayrak = new CheckEdit { Text = "İnternete Doğrudan Erişimi Var", Location = new Point(inputX, y + 3), Width = inputW };
+        _chkBayrak = new CheckEdit { Text = "İnternete Doğrudan Erişimi Var", Dock = DockStyle.Fill };
+        _pnlOzel2.Controls.AddRange(new Control[] { _txtOzel2, _spnPort, _chkBayrak });
+        duzen.Controls.Add(_lblOzel2, 0, r);
+        duzen.Controls.Add(_pnlOzel2, 1, r);
+        r++;
 
-        panel.Controls.Add(_lblOzel2);
-        panel.Controls.Add(_txtOzel2);
-        panel.Controls.Add(_spnPort);
-        panel.Controls.Add(_chkBayrak);
-        y += 38;
+        _lblOzel3 = Etiket("Veri Şifreleme:");
+        _lblOzel3.Visible = false;
+        _chkSifreleme = new CheckEdit { Text = "TDE / TLS Şifrelemesi Aktif", Dock = DockStyle.Fill, Checked = true, Visible = false, Margin = new Padding(0, 0, 0, 10) };
+        duzen.Controls.Add(_lblOzel3, 0, r);
+        duzen.Controls.Add(_chkSifreleme, 1, r);
 
-        _lblOzel3 = new LabelControl { Text = "Veri Şifreleme:", Location = new Point(labelX, y + 5), Visible = false };
-        _chkSifreleme = new CheckEdit { Text = "TDE / TLS Şifrelemesi Aktif", Location = new Point(inputX, y + 3), Width = inputW, Checked = true, Visible = false };
-        panel.Controls.Add(_lblOzel3);
-        panel.Controls.Add(_chkSifreleme);
-        y += 48;
-
-        var btnKaydet = new SimpleButton { Text = "Kaydet", Location = new Point(275, y), Width = 95, Height = 34 };
-        btnKaydet.Click += (_, _) => Kaydet();
-
-        var btnIptal = new SimpleButton { Text = "İptal", Location = new Point(380, y), Width = 95, Height = 34 };
+        var altPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 52,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(0, 8, 20, 8)
+        };
+        var btnIptal = new SimpleButton { Text = "İptal", Width = 100, Height = 34 };
         btnIptal.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+
+        var btnKaydet = new SimpleButton { Text = "Kaydet", Width = 110, Height = 34, Margin = new Padding(0, 0, 10, 0) };
+        btnKaydet.Click += (_, _) => Kaydet();
 
         AcceptButton = btnKaydet;
         CancelButton = btnIptal;
 
-        panel.Controls.Add(btnKaydet);
-        panel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnKaydet);
+
+        Controls.Add(duzen);
+        Controls.Add(altPanel);
     }
 
     private void VerileriDoldur()

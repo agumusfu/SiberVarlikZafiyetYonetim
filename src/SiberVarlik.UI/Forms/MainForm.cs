@@ -71,9 +71,11 @@ public class MainForm : XtraForm
     private MemoEdit _txtAiSohbet = null!;
     private SimpleButton _btnAiSor = null!;
 
-    // 7. Ayarlar & Denetim Günlüğü
+    // 7. Ayarlar ve Denetim Günlüğü
+    private ComboBoxEdit _cmbAiSaglayici = null!;
     private TextEdit _txtApiKey = null!;
     private TextEdit _txtAiModel = null!;
+    private LabelControl _lblAiSaglayiciNot = null!;
     private GridControl _gridDenetim = null!;
     private GridView _viewDenetim = null!;
 
@@ -99,12 +101,40 @@ public class MainForm : XtraForm
         _yapayZekaServisi = yapayZekaServisi;
 
         Text = "Siber Varlık ve Zafiyet Yönetim Sistemi";
-        Size = new Size(1380, 860);
-        MinimumSize = new Size(1120, 700);
+        Size = new Size(1420, 880);
+        MinimumSize = new Size(1160, 720);
         StartPosition = FormStartPosition.CenterScreen;
 
         ArayuzuOlustur();
         TumVerileriYenile();
+    }
+
+    private static SimpleButton ButonOlustur(string metin, EventHandler tiklama)
+    {
+        var btn = new SimpleButton
+        {
+            Text = metin,
+            Height = 34,
+            Margin = new Padding(0, 0, 8, 6)
+        };
+        int olculen = TextRenderer.MeasureText(metin, btn.Appearance.Font).Width + 42;
+        btn.Width = Math.Max(92, olculen);
+        btn.Click += tiklama;
+        return btn;
+    }
+
+    private static LabelControl EtiketOlustur(string metin, Font? font = null, Color? renk = null)
+    {
+        var lbl = new LabelControl
+        {
+            Text = metin,
+            AutoSizeMode = LabelAutoSizeMode.Default
+        };
+        lbl.Appearance.Options.UseTextOptions = true;
+        lbl.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        if (font != null) lbl.Appearance.Font = font;
+        if (renk.HasValue) lbl.Appearance.ForeColor = renk.Value;
+        return lbl;
     }
 
     private void ArayuzuOlustur()
@@ -112,8 +142,7 @@ public class MainForm : XtraForm
         // Sol Gezinme Menüsü (DevExpress AccordionControl)
         _sidebar = new AccordionControl
         {
-            Dock = DockStyle.Left,
-            Width = 236,
+            Dock = DockStyle.Fill,
             ScrollBarMode = ScrollBarMode.Auto,
             AllowItemSelection = true
         };
@@ -121,66 +150,73 @@ public class MainForm : XtraForm
         var markaPanel = new PanelControl
         {
             Dock = DockStyle.Top,
-            Height = 64,
+            Height = 82,
             BorderStyle = BorderStyles.NoBorder,
-            Padding = new Padding(16, 12, 12, 10)
+            Padding = new Padding(16, 12, 12, 8)
         };
-        var lblMarka = new LabelControl
+        var markaDuzen = new TableLayoutPanel
         {
-            Text = "SİBER VARLIK",
-            Location = new Point(16, 12),
-            Appearance = { Font = new Font("Segoe UI Semibold", 12f) }
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2
         };
-        var lblAltMarka = new LabelControl
-        {
-            Text = "Zafiyet & Risk Yönetimi",
-            Location = new Point(16, 36),
-            Appearance = { Font = new Font("Segoe UI", 8.5f), ForeColor = Color.Gray }
-        };
-        markaPanel.Controls.AddRange(new Control[] { lblMarka, lblAltMarka });
+        markaDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        markaDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var solKapsayici = new PanelControl { Dock = DockStyle.Left, Width = 236, BorderStyle = BorderStyles.Simple };
+        var lblMarka = EtiketOlustur("SİBER VARLIK", new Font("Segoe UI Semibold", 12f));
+        var lblAltMarka = EtiketOlustur("Zafiyet ve Risk Yönetimi", new Font("Segoe UI", 8.75f), Color.Gray);
+        lblAltMarka.Margin = new Padding(0, 4, 0, 0);
+
+        markaDuzen.Controls.Add(lblMarka, 0, 0);
+        markaDuzen.Controls.Add(lblAltMarka, 0, 1);
+        markaPanel.Controls.Add(markaDuzen);
+
+        var solKapsayici = new PanelControl { Dock = DockStyle.Left, Width = 248, BorderStyle = BorderStyles.Simple };
         solKapsayici.Controls.Add(_sidebar);
         solKapsayici.Controls.Add(markaPanel);
 
         // Sağ Ana Alan
         var sagAlan = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder };
 
-        // Üst Başlık Çubuğu
+        // Üst Başlık Çubuğu (High-DPI uyumlu TableLayoutPanel)
         var ustBar = new PanelControl
         {
             Dock = DockStyle.Top,
-            Height = 64,
+            Height = 84,
             BorderStyle = BorderStyles.NoBorder,
-            Padding = new Padding(20, 10, 20, 10)
+            Padding = new Padding(20, 12, 20, 10)
         };
 
-        _lblSayfaBaslik = new LabelControl
+        var baslikDuzen = new TableLayoutPanel
         {
-            Text = "Genel Bakış",
-            Location = new Point(20, 10),
-            Appearance = { Font = new Font("Segoe UI Semibold", 14f) }
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2
         };
-        _lblSayfaAltBaslik = new LabelControl
-        {
-            Text = "Kurumsal siber varlık, açık zafiyet ve SLA risk özeti",
-            Location = new Point(20, 38),
-            Appearance = { Font = new Font("Segoe UI", 8.75f), ForeColor = Color.Gray }
-        };
+        baslikDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        baslikDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        _lblSayfaBaslik = EtiketOlustur("Genel Bakış", new Font("Segoe UI Semibold", 14f));
+        _lblSayfaAltBaslik = EtiketOlustur("Kurumsal siber varlık, açık zafiyet ve SLA risk özeti", new Font("Segoe UI", 9f), Color.Gray);
+        _lblSayfaAltBaslik.Margin = new Padding(0, 4, 0, 0);
+
+        baslikDuzen.Controls.Add(_lblSayfaBaslik, 0, 0);
+        baslikDuzen.Controls.Add(_lblSayfaAltBaslik, 0, 1);
 
         var sagAksiyonPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
-            Width = 310,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.RightToLeft,
-            Padding = new Padding(0, 8, 0, 0),
+            Padding = new Padding(0, 10, 0, 0),
             WrapContents = false
         };
 
-        var btnYenile = new SimpleButton { Text = "Yenile", Width = 92, Height = 30 };
-        btnYenile.Click += (_, _) => TumVerileriYenile();
+        var btnYenile = ButonOlustur("Yenile", (_, _) => TumVerileriYenile());
+        btnYenile.Margin = new Padding(8, 0, 0, 0);
 
-        var tglTema = new ToggleSwitch { Width = 148, Height = 26 };
+        var tglTema = new ToggleSwitch { Width = 185, Height = 30, Margin = new Padding(0, 2, 0, 0) };
         tglTema.Properties.OffText = "Açık Tema";
         tglTema.Properties.OnText = "Koyu Tema";
         tglTema.Toggled += (_, _) =>
@@ -194,24 +230,17 @@ public class MainForm : XtraForm
         sagAksiyonPanel.Controls.Add(btnYenile);
         sagAksiyonPanel.Controls.Add(tglTema);
 
-        ustBar.Controls.Add(_lblSayfaBaslik);
-        ustBar.Controls.Add(_lblSayfaAltBaslik);
+        ustBar.Controls.Add(baslikDuzen);
         ustBar.Controls.Add(sagAksiyonPanel);
 
         // Alt Durum Çubuğu
-        var altBar = new PanelControl { Dock = DockStyle.Bottom, Height = 28, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(16, 4, 16, 4) };
-        _lblDurumBilgisi = new LabelControl
-        {
-            Text = "Hazır",
-            Dock = DockStyle.Left,
-            Appearance = { Font = new Font("Segoe UI", 8.5f), ForeColor = Color.Gray }
-        };
-        var lblVeritabani = new LabelControl
-        {
-            Text = $"SQLite: {Path.GetFileName(_dbFactory.VeritabaniYolu)}",
-            Dock = DockStyle.Right,
-            Appearance = { Font = new Font("Segoe UI", 8.5f), ForeColor = Color.Gray }
-        };
+        var altBar = new PanelControl { Dock = DockStyle.Bottom, Height = 30, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(16, 5, 16, 5) };
+        _lblDurumBilgisi = EtiketOlustur("Hazır", new Font("Segoe UI", 8.5f), Color.Gray);
+        _lblDurumBilgisi.Dock = DockStyle.Left;
+
+        var lblVeritabani = EtiketOlustur($"SQLite: {Path.GetFileName(_dbFactory.VeritabaniYolu)}", new Font("Segoe UI", 8.5f), Color.Gray);
+        lblVeritabani.Dock = DockStyle.Right;
+
         altBar.Controls.Add(_lblDurumBilgisi);
         altBar.Controls.Add(lblVeritabani);
 
@@ -237,7 +266,7 @@ public class MainForm : XtraForm
 
     private static NavigationPage SayfaOlustur(string ad, Control icerik)
     {
-        var page = new NavigationPage { Caption = ad, Padding = new Padding(16, 6, 16, 12) };
+        var page = new NavigationPage { Caption = ad, Padding = new Padding(18, 6, 18, 12) };
         icerik.Dock = DockStyle.Fill;
         page.Controls.Add(icerik);
         return page;
@@ -245,16 +274,16 @@ public class MainForm : XtraForm
 
     private void MenuOgeleriniDoldur()
     {
-        var grpYonetim = new AccordionControlElement { Text = "ENVANTER & RİSK", Style = ElementStyle.Group, Expanded = true };
+        var grpYonetim = new AccordionControlElement { Text = "ENVANTER VE RİSK", Style = ElementStyle.Group, Expanded = true };
         grpYonetim.Elements.Add(MenuOgesi("Genel Bakış", 0, "Kurumsal siber varlık, açık zafiyet ve SLA risk özeti"));
         grpYonetim.Elements.Add(MenuOgesi("Siber Varlıklar", 1, "Sunucu, ağ cihazı, web uygulaması ve veritabanı envanteri"));
         grpYonetim.Elements.Add(MenuOgesi("Zafiyet Yönetimi", 2, "CVE kayıtları, CVSS derecelendirmesi, SLA takibi ve aksiyon geçmişi"));
         grpYonetim.Elements.Add(MenuOgesi("Güvenlik Ekibi", 3, "Sorumlu personel yönetimi ve zafiyet iş yükü dağılımı"));
 
-        var grpOperasyon = new AccordionControlElement { Text = "ANALİZ & SİSTEM", Style = ElementStyle.Group, Expanded = true };
-        grpOperasyon.Elements.Add(MenuOgesi("Yapay Zeka Asistanı", 4, "Canlı envanter bağlamlı akıllı güvenlik analizi ve çözüm önerileri"));
-        grpOperasyon.Elements.Add(MenuOgesi("Raporlar & Yedekleme", 5, "Yönetici HTML/PDF/CSV dışa aktarımı ve SQLite canlı yedekleme"));
-        grpOperasyon.Elements.Add(MenuOgesi("Ayarlar & Denetim", 6, "Yapay zeka yapılandırması ve sistem denetim günlüğü (Audit Log)"));
+        var grpOperasyon = new AccordionControlElement { Text = "ANALİZ VE SİSTEM", Style = ElementStyle.Group, Expanded = true };
+        grpOperasyon.Elements.Add(MenuOgesi("Yapay Zeka Asistanı", 4, "Yerleşik ML.NET ve çoklu ücretsiz LLM sağlayıcılı güvenlik analizi"));
+        grpOperasyon.Elements.Add(MenuOgesi("Raporlar ve Yedekleme", 5, "Yönetici HTML, güvenli CSV, PDF baskı önizleme ve SQLite yedekleme"));
+        grpOperasyon.Elements.Add(MenuOgesi("Ayarlar ve Denetim", 6, "Yapay zeka sağlayıcı yapılandırması ve sistem denetim günlüğü (Audit Log)"));
 
         _sidebar.Elements.Add(grpYonetim);
         _sidebar.Elements.Add(grpOperasyon);
@@ -279,10 +308,19 @@ public class MainForm : XtraForm
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        // Üst strateji seçici barı
-        var ustSecim = new PanelControl { Dock = DockStyle.Top, Height = 40, BorderStyle = BorderStyles.NoBorder };
-        ustSecim.Controls.Add(new LabelControl { Text = "Risk Hesaplama Stratejisi (Strategy Pattern):", Location = new Point(4, 10) });
-        _cmbStrateji = new ComboBoxEdit { Location = new Point(265, 6), Width = 280 };
+        // Üst strateji seçici barı (FlowLayoutPanel ile sıfır çakışma)
+        var ustSecim = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Padding = new Padding(0, 2, 0, 10)
+        };
+        var lblStrateji = EtiketOlustur("Risk Hesaplama Stratejisi (Strategy Pattern):");
+        lblStrateji.Margin = new Padding(0, 7, 12, 0);
+
+        _cmbStrateji = new ComboBoxEdit { Width = 310 };
         _cmbStrateji.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbStrateji.Properties.Items.AddRange(new object[]
         {
@@ -298,16 +336,17 @@ public class MainForm : XtraForm
             _zafiyetService.RiskStratejisiDegistir(strateji);
             TumVerileriYenile();
         };
+        ustSecim.Controls.Add(lblStrateji);
         ustSecim.Controls.Add(_cmbStrateji);
 
         // 5 sade metrik kartı
         var kpiPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 104,
+            Height = 108,
             ColumnCount = 5,
             RowCount = 1,
-            Padding = new Padding(0, 4, 0, 8)
+            Padding = new Padding(0, 0, 0, 10)
         };
         for (int i = 0; i < 5; i++)
             kpiPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20f));
@@ -322,7 +361,7 @@ public class MainForm : XtraForm
         var grafikPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 260,
+            Height = 250,
             ColumnCount = 2,
             RowCount = 1,
             Padding = new Padding(0, 0, 0, 10)
@@ -342,7 +381,7 @@ public class MainForm : XtraForm
         grafikPanel.Controls.Add(grpGrafik2, 1, 0);
 
         // Alt Tablo: En Riskli Varlıklar
-        var grpRiskTablo = new GroupControl { Text = "Varlık Risk Sıralaması (Polimorfik Risk Çarpanı & SLA Etkisi)", Dock = DockStyle.Fill };
+        var grpRiskTablo = new GroupControl { Text = "Varlık Risk Sıralaması (Polimorfik Risk Çarpanı ve SLA Etkisi)", Dock = DockStyle.Fill };
         (_gridRiskliVarliklar, _viewRiskliVarliklar) = GridOlustur(aramaPaneliGoster: false);
         _viewRiskliVarliklar.RowCellStyle += (_, e) =>
         {
@@ -363,23 +402,27 @@ public class MainForm : XtraForm
 
     private static LabelControl SadeKpiKarti(TableLayoutPanel parent, int col, string baslik, Color vurguRengi)
     {
-        var kart = new PanelControl { Dock = DockStyle.Fill, Margin = new Padding(col == 0 ? 0 : 6, 0, 0, 0), BorderStyle = BorderStyles.Simple };
+        var kart = new PanelControl { Dock = DockStyle.Fill, Margin = new Padding(col == 0 ? 0 : 8, 0, 0, 0), BorderStyle = BorderStyles.Simple };
         var serit = new Panel { Dock = DockStyle.Left, Width = 4, BackColor = vurguRengi };
-        var lblBaslik = new LabelControl
-        {
-            Text = baslik,
-            Location = new Point(16, 12),
-            Appearance = { Font = new Font("Segoe UI Semibold", 8f), ForeColor = Color.Gray }
-        };
-        var lblDeger = new LabelControl
-        {
-            Text = "0",
-            Location = new Point(16, 36),
-            Appearance = { Font = new Font("Segoe UI Semibold", 22f), ForeColor = vurguRengi }
-        };
 
-        kart.Controls.Add(lblBaslik);
-        kart.Controls.Add(lblDeger);
+        var icDuzen = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Padding = new Padding(12, 10, 8, 8)
+        };
+        icDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        icDuzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        var lblBaslik = EtiketOlustur(baslik, new Font("Segoe UI Semibold", 8f), Color.Gray);
+        var lblDeger = EtiketOlustur("0", new Font("Segoe UI Semibold", 20f), vurguRengi);
+        lblDeger.Margin = new Padding(0, 4, 0, 0);
+
+        icDuzen.Controls.Add(lblBaslik, 0, 0);
+        icDuzen.Controls.Add(lblDeger, 0, 1);
+
+        kart.Controls.Add(icDuzen);
         kart.Controls.Add(serit);
         parent.Controls.Add(kart, col, 0);
         return lblDeger;
@@ -390,46 +433,37 @@ public class MainForm : XtraForm
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 4, 0, 6) };
+        var toolbar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Padding = new Padding(0, 4, 0, 8)
+        };
 
-        var btnEkle = new SimpleButton { Text = "Yeni Varlık", Width = 110, Height = 32 };
-        btnEkle.Click += (_, _) => VarlikEkle();
+        toolbar.Controls.Add(ButonOlustur("Yeni Varlık", (_, _) => VarlikEkle()));
+        toolbar.Controls.Add(ButonOlustur("Düzenle", (_, _) => VarlikDuzenle()));
+        toolbar.Controls.Add(ButonOlustur("Sil", (_, _) => VarlikSil()));
+        toolbar.Controls.Add(ButonOlustur("Erişilebilirlik Testi (Ping/Port)", async (_, _) => await SeciliVarlikSaglikKontroluAsync()));
+        toolbar.Controls.Add(ButonOlustur("Excel (.xlsx)", (_, _) => GridDisaAktar(_viewVarliklar, "SiberVarliklar.xlsx", true)));
+        toolbar.Controls.Add(ButonOlustur("Baskı Önizleme", (_, _) => GridBaskiOnizleme(_gridVarliklar, "Siber Varlık Envanteri")));
 
-        var btnDuzenle = new SimpleButton { Text = "Düzenle", Width = 92, Height = 32 };
-        btnDuzenle.Click += (_, _) => VarlikDuzenle();
-
-        var btnSil = new SimpleButton { Text = "Sil", Width = 72, Height = 32 };
-        btnSil.Click += (_, _) => VarlikSil();
-
-        var btnSaglik = new SimpleButton { Text = "Erişilebilirlik Testi (Ping/Port)", Width = 195, Height = 32 };
-        btnSaglik.Click += async (_, _) => await SeciliVarlikSaglikKontroluAsync();
-
-        var btnExcel = new SimpleButton { Text = "Excel (.xlsx)", Width = 105, Height = 32 };
-        btnExcel.Click += (_, _) => GridDisaAktar(_viewVarliklar, "SiberVarliklar.xlsx", true);
-
-        var btnOnizle = new SimpleButton { Text = "Baskı Önizleme", Width = 115, Height = 32 };
-        btnOnizle.Click += (_, _) => GridBaskiOnizleme(_gridVarliklar, "Siber Varlık Envanteri");
-
-        _cmbVarlikTipFiltre = new ComboBoxEdit { Width = 155, Height = 30, Margin = new Padding(12, 4, 0, 0) };
+        _cmbVarlikTipFiltre = new ComboBoxEdit { Width = 170, Margin = new Padding(8, 4, 0, 6) };
         _cmbVarlikTipFiltre.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbVarlikTipFiltre.Properties.Items.AddRange(new object[] { "Tümü", "Sunucu", "Ağ Cihazı", "Web Uygulaması", "Veritabanı" });
         _cmbVarlikTipFiltre.SelectedIndex = 0;
         _cmbVarlikTipFiltre.SelectedIndexChanged += (_, _) => VarlikTablosunuDoldur();
-
-        toolbar.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnSaglik, btnExcel, btnOnizle, _cmbVarlikTipFiltre });
+        toolbar.Controls.Add(_cmbVarlikTipFiltre);
 
         (_gridVarliklar, _viewVarliklar) = GridOlustur();
         _viewVarliklar.DoubleClick += (_, _) => VarlikDuzenle();
         _viewVarliklar.FocusedRowChanged += (_, _) => SeciliVarlikDetayGuncelle();
 
-        var detayPanel = new GroupControl { Text = "Seçili Varlık Polimorfik Teknik Özeti", Dock = DockStyle.Bottom, Height = 76, Padding = new Padding(10, 6, 10, 6) };
-        _lblVarlikDetay = new LabelControl
-        {
-            Text = "Detayları görmek için listeden bir varlık seçiniz.",
-            Dock = DockStyle.Fill,
-            AutoSizeMode = LabelAutoSizeMode.None,
-            Appearance = { Font = new Font("Segoe UI", 9.5f) }
-        };
+        var detayPanel = new GroupControl { Text = "Seçili Varlık Polimorfik Teknik Özeti", Dock = DockStyle.Bottom, Height = 82, Padding = new Padding(12, 8, 12, 8) };
+        _lblVarlikDetay = EtiketOlustur("Detayları görmek için listeden bir varlık seçiniz.", new Font("Segoe UI", 9.5f));
+        _lblVarlikDetay.Dock = DockStyle.Fill;
+        _lblVarlikDetay.AutoSizeMode = LabelAutoSizeMode.None;
         detayPanel.Controls.Add(_lblVarlikDetay);
 
         kok.Controls.Add(_gridVarliklar);
@@ -443,48 +477,39 @@ public class MainForm : XtraForm
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 4, 0, 6) };
+        var toolbar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Padding = new Padding(0, 4, 0, 8)
+        };
 
-        var btnEkle = new SimpleButton { Text = "Yeni Zafiyet", Width = 110, Height = 32 };
-        btnEkle.Click += (_, _) => ZafiyetEkle();
+        toolbar.Controls.Add(ButonOlustur("Yeni Zafiyet", (_, _) => ZafiyetEkle()));
+        toolbar.Controls.Add(ButonOlustur("Düzenle", (_, _) => ZafiyetDuzenle()));
+        toolbar.Controls.Add(ButonOlustur("Çözüldü İşaretle", (_, _) => ZafiyetCozulduIsaretle()));
+        toolbar.Controls.Add(ButonOlustur("Aksiyon Notu", (_, _) => ZafiyetAksiyonNotuEkle()));
+        toolbar.Controls.Add(ButonOlustur("Sil", (_, _) => ZafiyetSil()));
+        toolbar.Controls.Add(ButonOlustur("AI Çözüm Önerisi", async (_, _) => await SeciliZafiyetIcinAiOnerisiAlAsync()));
+        toolbar.Controls.Add(ButonOlustur("Güvenli CSV", (_, _) => GuvenliCsvDisaAktar()));
+        toolbar.Controls.Add(ButonOlustur("PDF Rapor", (_, _) => GridDisaAktar(_viewZafiyetler, "ZafiyetRaporu.pdf", false)));
 
-        var btnDuzenle = new SimpleButton { Text = "Düzenle", Width = 86, Height = 32 };
-        btnDuzenle.Click += (_, _) => ZafiyetDuzenle();
-
-        var btnCozuldu = new SimpleButton { Text = "Çözüldü İşaretle", Width = 126, Height = 32 };
-        btnCozuldu.Click += (_, _) => ZafiyetCozulduIsaretle();
-
-        var btnNot = new SimpleButton { Text = "Aksiyon Notu", Width = 108, Height = 32 };
-        btnNot.Click += (_, _) => ZafiyetAksiyonNotuEkle();
-
-        var btnSil = new SimpleButton { Text = "Sil", Width = 66, Height = 32 };
-        btnSil.Click += (_, _) => ZafiyetSil();
-
-        var btnAi = new SimpleButton { Text = "AI Çözüm Önerisi", Width = 136, Height = 32 };
-        btnAi.Click += async (_, _) => await SeciliZafiyetIcinAiOnerisiAlAsync();
-
-        var btnCsv = new SimpleButton { Text = "Güvenli CSV", Width = 104, Height = 32 };
-        btnCsv.Click += (_, _) => GuvenliCsvDisaAktar();
-
-        var btnPdf = new SimpleButton { Text = "PDF Rapor", Width = 96, Height = 32 };
-        btnPdf.Click += (_, _) => GridDisaAktar(_viewZafiyetler, "ZafiyetRaporu.pdf", false);
-
-        _cmbZafiyetDurumFiltre = new ComboBoxEdit { Width = 140, Height = 30, Margin = new Padding(10, 4, 0, 0) };
+        _cmbZafiyetDurumFiltre = new ComboBoxEdit { Width = 160, Margin = new Padding(6, 4, 0, 6) };
         _cmbZafiyetDurumFiltre.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbZafiyetDurumFiltre.Properties.Items.AddRange(new object[] { "Tümü", "Sadece Açıklar", "SLA İhlalleri", "Çözülenler" });
         _cmbZafiyetDurumFiltre.SelectedIndex = 0;
         _cmbZafiyetDurumFiltre.SelectedIndexChanged += (_, _) => ZafiyetTablosunuDoldur();
+        toolbar.Controls.Add(_cmbZafiyetDurumFiltre);
 
-        toolbar.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnCozuldu, btnNot, btnSil, btnAi, btnCsv, btnPdf, _cmbZafiyetDurumFiltre });
-
-        var split = new SplitContainerControl { Dock = DockStyle.Fill, Horizontal = false, SplitterPosition = 430 };
+        var split = new SplitContainerControl { Dock = DockStyle.Fill, Horizontal = false, SplitterPosition = 420 };
 
         (_gridZafiyetler, _viewZafiyetler) = GridOlustur();
         _viewZafiyetler.FocusedRowChanged += (_, _) => SeciliZafiyetAksiyonlariniYukle();
         _viewZafiyetler.DoubleClick += (_, _) => ZafiyetDuzenle();
         _viewZafiyetler.RowCellStyle += ZafiyetSatirRenklendir;
 
-        var grpAksiyon = new GroupControl { Text = "Seçili Zafiyetin Aksiyon & İyileştirme Geçmişi", Dock = DockStyle.Fill };
+        var grpAksiyon = new GroupControl { Text = "Seçili Zafiyetin Aksiyon ve İyileştirme Geçmişi", Dock = DockStyle.Fill };
         (_gridAksiyonlar, _viewAksiyonlar) = GridOlustur(aramaPaneliGoster: false);
         grpAksiyon.Controls.Add(_gridAksiyonlar);
 
@@ -528,17 +553,17 @@ public class MainForm : XtraForm
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 4, 0, 6) };
-        var btnEkle = new SimpleButton { Text = "Yeni Sorumlu", Width = 120, Height = 32 };
-        btnEkle.Click += (_, _) => SorumluEkle();
-
-        var btnDuzenle = new SimpleButton { Text = "Düzenle", Width = 95, Height = 32 };
-        btnDuzenle.Click += (_, _) => SorumluDuzenle();
-
-        var btnSil = new SimpleButton { Text = "Sil", Width = 75, Height = 32 };
-        btnSil.Click += (_, _) => SorumluSil();
-
-        toolbar.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil });
+        var toolbar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Padding = new Padding(0, 4, 0, 8)
+        };
+        toolbar.Controls.Add(ButonOlustur("Yeni Sorumlu", (_, _) => SorumluEkle()));
+        toolbar.Controls.Add(ButonOlustur("Düzenle", (_, _) => SorumluDuzenle()));
+        toolbar.Controls.Add(ButonOlustur("Sil", (_, _) => SorumluSil()));
 
         (_gridSorumlular, _viewSorumlular) = GridOlustur();
         _viewSorumlular.DoubleClick += (_, _) => SorumluDuzenle();
@@ -553,16 +578,28 @@ public class MainForm : XtraForm
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        var ustPanel = new PanelControl { Dock = DockStyle.Top, Height = 112, BorderStyle = BorderStyles.Simple, Padding = new Padding(14) };
+        var ustPanel = new PanelControl { Dock = DockStyle.Top, AutoSize = true, BorderStyle = BorderStyles.Simple, Padding = new Padding(14, 12, 14, 10) };
 
-        _lblAiMod = new LabelControl
+        var ustDuzen = new TableLayoutPanel
         {
-            Text = $"Aktif Mod: {_yapayZekaServisi.AktifModAdi}",
-            Location = new Point(14, 12),
-            Appearance = { Font = new Font("Segoe UI Semibold", 9.5f), ForeColor = Color.FromArgb(30, 64, 175) }
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 3
         };
+        ustDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        ustDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        ustDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        _txtAiSoru = new TextEdit { Location = new Point(14, 40), Width = 760, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        _lblAiMod = EtiketOlustur($"Aktif Mod: {_yapayZekaServisi.AktifModAdi}", new Font("Segoe UI Semibold", 9.5f), Color.FromArgb(37, 99, 235));
+        _lblAiMod.Margin = new Padding(0, 0, 0, 10);
+
+        var soruSatiri = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 3, RowCount = 1 };
+        soruSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        soruSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        soruSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        _txtAiSoru = new TextEdit { Dock = DockStyle.Fill, Margin = new Padding(0, 3, 10, 0) };
         _txtAiSoru.Properties.NullValuePrompt = "Doğal dilde soru yazın (Örn: SLA süresi aşan kritik zafiyetler için bugün ne yapmalıyız?)";
         _txtAiSoru.KeyDown += async (_, e) =>
         {
@@ -573,26 +610,24 @@ public class MainForm : XtraForm
             }
         };
 
-        _btnAiSor = new SimpleButton { Text = "Analiz Et", Location = new Point(784, 38), Width = 115, Height = 28, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        _btnAiSor.Click += async (_, _) => await AiAsistanaSorAsync(_txtAiSoru.Text);
+        _btnAiSor = ButonOlustur("Analiz Et", async (_, _) => await AiAsistanaSorAsync(_txtAiSoru.Text));
+        var btnTemizle = ButonOlustur("Temizle", (_, _) => _txtAiSohbet.Text = string.Empty);
+        btnTemizle.Margin = new Padding(0, 0, 0, 6);
 
-        var btnTemizle = new SimpleButton { Text = "Temizle", Location = new Point(906, 38), Width = 86, Height = 28, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        btnTemizle.Click += (_, _) => _txtAiSohbet.Text = string.Empty;
+        soruSatiri.Controls.Add(_txtAiSoru, 0, 0);
+        soruSatiri.Controls.Add(_btnAiSor, 1, 0);
+        soruSatiri.Controls.Add(btnTemizle, 2, 0);
 
-        var hizliPanel = new FlowLayoutPanel { Location = new Point(10, 72), Size = new Size(980, 34), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
-        void HizliButon(string baslik, string soru)
-        {
-            var b = new SimpleButton { Text = baslik, Height = 26, AutoWidthInLayoutControl = true, Width = 170 };
-            b.Click += async (_, _) => await AiAsistanaSorAsync(soru);
-            hizliPanel.Controls.Add(b);
-        }
+        var hizliPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 6, 0, 0) };
+        hizliPanel.Controls.Add(ButonOlustur("Kritik Risk Özeti", async (_, _) => await AiAsistanaSorAsync("Sistemdeki en kritik riskleri ve öncelik sırasını özetle.")));
+        hizliPanel.Controls.Add(ButonOlustur("SLA İhlal Analizi", async (_, _) => await AiAsistanaSorAsync("SLA süresini aşan açık zafiyetleri listele ve acil müdahale sırası oluştur.")));
+        hizliPanel.Controls.Add(ButonOlustur("Haftalık Yama Planı", async (_, _) => await AiAsistanaSorAsync("Açık zafiyetler için haftalık önceliklendirilmiş yama planı hazırla.")));
+        hizliPanel.Controls.Add(ButonOlustur("Yönetici Özeti", async (_, _) => await AiAsistanaSorAsync("Üst yönetim için mevcut siber güvenlik duruşunu 5 maddede özetle.")));
 
-        HizliButon("Kritik Risk Özeti", "Sistemdeki en kritik riskleri ve öncelik sırasını özetle.");
-        HizliButon("SLA İhlal Analizi", "SLA süresini aşan açık zafiyetleri listele ve acil müdahale sırası oluştur.");
-        HizliButon("Haftalık Yama Planı", "Açık zafiyetler için haftalık önceliklendirilmiş yama planı hazırla.");
-        HizliButon("Yönetici Özeti", "Üst yönetim için mevcut siber güvenlik duruşunu 5 maddede özetle.");
-
-        ustPanel.Controls.AddRange(new Control[] { _lblAiMod, _txtAiSoru, _btnAiSor, btnTemizle, hizliPanel });
+        ustDuzen.Controls.Add(_lblAiMod, 0, 0);
+        ustDuzen.Controls.Add(soruSatiri, 0, 1);
+        ustDuzen.Controls.Add(hizliPanel, 0, 2);
+        ustPanel.Controls.Add(ustDuzen);
 
         _txtAiSohbet = new MemoEdit
         {
@@ -600,35 +635,43 @@ public class MainForm : XtraForm
             ReadOnly = true,
             Properties = { Appearance = { Font = new Font("Consolas", 9.75f) }, ScrollBars = ScrollBars.Vertical }
         };
-        _txtAiSohbet.Text = "Yapay Zeka Güvenlik Asistanı hazır.\r\nCanlı veritabanı özetini kullanarak yukarıdaki hızlı analiz şablonlarını çalıştırabilir veya kendi sorunuzu sorabilirsiniz.\r\n";
+        _txtAiSohbet.Text = "Yapay Zeka Güvenlik Asistanı hazır (Yerleşik ML.NET modeli sıfır ayar ile aktif).\r\nCanlı veritabanı özetini kullanarak yukarıdaki hızlı analiz şablonlarını hemen test edebilir veya kendi sorunuzu sorabilirsiniz.\r\n";
 
         kok.Controls.Add(_txtAiSohbet);
         kok.Controls.Add(ustPanel);
         return kok;
     }
 
-    // ==================== 6. RAPORLAR & YEDEKLEME ====================
+    // ==================== 6. RAPORLAR VE YEDEKLEME ====================
     private Control RaporlarSayfasiOlustur()
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
 
-        var kartlar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(6), AutoScroll = true };
+        var kartlar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(4), AutoScroll = true };
 
         void RaporKartiEkle(string baslik, string aciklama, string butonMetni, Action islem)
         {
-            var grp = new GroupControl { Text = baslik, Size = new Size(340, 155), Margin = new Padding(8) };
-            var lbl = new LabelControl
+            var grp = new GroupControl { Text = baslik, Size = new Size(375, 186), Margin = new Padding(0, 0, 14, 14) };
+            var icDuzen = new TableLayoutPanel
             {
-                Text = aciklama,
-                Location = new Point(14, 34),
-                Width = 310,
-                AutoSizeMode = LabelAutoSizeMode.Vertical,
-                Appearance = { ForeColor = Color.DimGray }
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                Padding = new Padding(12, 10, 12, 12)
             };
-            var btn = new SimpleButton { Text = butonMetni, Location = new Point(14, 106), Width = 200, Height = 32 };
-            btn.Click += (_, _) => islem();
-            grp.Controls.Add(lbl);
-            grp.Controls.Add(btn);
+            icDuzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            icDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            var lbl = EtiketOlustur(aciklama, new Font("Segoe UI", 9.25f), Color.Gray);
+            lbl.Dock = DockStyle.Fill;
+            lbl.AutoSizeMode = LabelAutoSizeMode.Vertical;
+
+            var btn = ButonOlustur(butonMetni, (_, _) => islem());
+            btn.Margin = new Padding(0, 8, 0, 0);
+
+            icDuzen.Controls.Add(lbl, 0, 0);
+            icDuzen.Controls.Add(btn, 0, 1);
+            grp.Controls.Add(icDuzen);
             kartlar.Controls.Add(grp);
         }
 
@@ -645,7 +688,7 @@ public class MainForm : XtraForm
             GuvenliCsvDisaAktar);
 
         RaporKartiEkle(
-            "DevExpress Baskı & PDF Önizleme",
+            "DevExpress Baskı ve PDF Önizleme",
             "Zafiyet tablosunu DevExpress PrintingSystem önizleme penceresinde açar; PDF veya yazıcıya aktarabilirsiniz.",
             "Baskı Önizlemeyi Aç",
             () => GridBaskiOnizleme(_gridZafiyetler, "Zafiyet Yönetimi Raporu"));
@@ -660,34 +703,90 @@ public class MainForm : XtraForm
         return kok;
     }
 
-    // ==================== 7. AYARLAR & DENETİM GÜNLÜĞÜ ====================
+    // ==================== 7. AYARLAR VE DENETİM GÜNLÜĞÜ ====================
     private Control AyarlarSayfasiOlustur()
     {
         var kok = new PanelControl { BorderStyle = BorderStyles.NoBorder };
+        var mevcutAyar = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
 
-        var grpAi = new GroupControl { Text = "Yapay Zeka (Google Gemini) Yerel Yapılandırması", Dock = DockStyle.Top, Height = 152, Padding = new Padding(14) };
+        var grpAi = new GroupControl
+        {
+            Text = "Yapay Zeka Sağlayıcı Yapılandırması (ML.NET Yerleşik + Ücretsiz Bulut / Yerel LLM)",
+            Dock = DockStyle.Top,
+            Height = 250
+        };
 
-        var (_, mevcutModel) = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
+        var formDuzen = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 5,
+            Padding = new Padding(14, 10, 14, 10)
+        };
+        formDuzen.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165));
+        formDuzen.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < 5; i++)
+            formDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        grpAi.Controls.Add(new LabelControl { Text = "Gemini API Anahtarı:", Location = new Point(16, 38) });
-        _txtApiKey = new TextEdit { Location = new Point(165, 34), Width = 420 };
+        _cmbAiSaglayici = new ComboBoxEdit { Width = 320, Margin = new Padding(0, 0, 0, 8) };
+        _cmbAiSaglayici.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        _cmbAiSaglayici.Properties.Items.AddRange(new object[] { "Auto", "Groq", "OpenRouter", "Gemini", "Ollama" });
+        _cmbAiSaglayici.SelectedItem = mevcutAyar.Saglayici;
+        if (_cmbAiSaglayici.SelectedIndex < 0) _cmbAiSaglayici.SelectedIndex = 0;
+
+        _txtApiKey = new TextEdit { Width = 520, Margin = new Padding(0, 0, 0, 8) };
         _txtApiKey.Properties.UseSystemPasswordChar = true;
-        _txtApiKey.Properties.NullValuePrompt = _yapayZekaServisi.BulutApiAktifMi
-            ? "Kayıtlı anahtar mevcut (değiştirmek için yenisini girin)"
-            : "Anahtar yalnızca yerel %LocalAppData% klasörüne kaydedilir (Git'e eklenmez)";
 
-        grpAi.Controls.Add(new LabelControl { Text = "Model Adı:", Location = new Point(16, 74) });
-        _txtAiModel = new TextEdit { Location = new Point(165, 70), Width = 240, Text = mevcutModel };
+        _txtAiModel = new TextEdit { Width = 320, Text = mevcutAyar.Model, Margin = new Padding(0, 0, 0, 8) };
 
-        var btnKaydet = new SimpleButton { Text = "Ayarları Kaydet ve Etkinleştir", Location = new Point(165, 108), Width = 210, Height = 30 };
-        btnKaydet.Click += (_, _) =>
+        _lblAiSaglayiciNot = EtiketOlustur(string.Empty, new Font("Segoe UI", 8.5f), Color.Gray);
+        _lblAiSaglayiciNot.Margin = new Padding(0, 0, 0, 8);
+
+        void SaglayiciSecimiGuncelle(bool modelVarsayilanaSifirla)
+        {
+            string s = _cmbAiSaglayici.SelectedItem?.ToString() ?? "Auto";
+            bool anahtarGerekli = s is "Groq" or "OpenRouter" or "Gemini";
+            _txtApiKey.Enabled = anahtarGerekli;
+            _txtAiModel.Enabled = s != "Auto";
+
+            if (modelVarsayilanaSifirla)
+                _txtAiModel.Text = YerelAyarYoneticisi.VarsayilanModelGetir(s);
+
+            _txtApiKey.Properties.NullValuePrompt = !anahtarGerekli
+                ? "Bu mod için API anahtarı gerekmez"
+                : _yapayZekaServisi.BulutApiAktifMi
+                    ? "Kayıtlı anahtar mevcut (değiştirmek için yenisini girin)"
+                    : "Yalnızca yerel %LocalAppData% klasörüne kaydedilir (Git'e yüklenmez)";
+
+            _lblAiSaglayiciNot.Text = s switch
+            {
+                "Groq" => "Groq (Ücretsiz & Çok Hızlı): console.groq.com adresinden ücretsiz anahtar alabilirsiniz (llama-3.3-70b-versatile).",
+                "OpenRouter" => "OpenRouter (Ücretsiz Modeller): openrouter.ai üzerinden ücretsiz anahtar ile ':free' modellerini kullanabilirsiniz.",
+                "Gemini" => "Google Gemini (Ücretsiz Katman): aistudio.google.com üzerinden ücretsiz anahtar alabilirsiniz (x-goog-api-key başlığı ile güvenli).",
+                "Ollama" => "Ollama (Yerel Ücretsiz LLM): Bilgisayarınızda Ollama çalışıyorsa anahtar olmadan http://localhost:11434 üzerinden bağlanır.",
+                _ => "Auto Modu: Sıfır ayar ile yerleşik ML.NET makine öğrenmesi ve akıllı analiz motoru anında çalışır."
+            };
+        }
+
+        _cmbAiSaglayici.SelectedIndexChanged += (_, _) => SaglayiciSecimiGuncelle(modelVarsayilanaSifirla: true);
+        SaglayiciSecimiGuncelle(modelVarsayilanaSifirla: false);
+
+        var butonSatiri = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 2, 0, 0) };
+        butonSatiri.Controls.Add(ButonOlustur("Ayarları Kaydet", (_, _) =>
         {
             try
             {
-                YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(_txtApiKey.Text, _txtAiModel.Text);
+                string saglayici = _cmbAiSaglayici.SelectedItem?.ToString() ?? "Auto";
+                string? girilenAnahtar = string.IsNullOrWhiteSpace(_txtApiKey.Text)
+                    ? YerelAyarYoneticisi.YapayZekaAyarlariniOku().ApiKey
+                    : _txtApiKey.Text;
+                if (saglayici is "Auto" or "Ollama")
+                    girilenAnahtar = string.Empty;
+
+                YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(saglayici, girilenAnahtar, _txtAiModel.Text);
                 _yapayZekaServisi.YapilandirmayiYenile();
                 _lblAiMod.Text = $"Aktif Mod: {_yapayZekaServisi.AktifModAdi}";
-                _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, "Yapay zeka yapılandırması güncellendi.");
+                _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, $"Yapay zeka sağlayıcısı güncellendi: {saglayici}");
                 DenetimGunlugunuYenile();
                 XtraMessageBox.Show($"Yapılandırma kaydedildi.\nAktif Mod: {_yapayZekaServisi.AktifModAdi}", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
@@ -695,19 +794,47 @@ public class MainForm : XtraForm
             {
                 XtraMessageBox.Show(ex.Message, "Doğrulama Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-        };
+        }));
 
-        var btnTemizle = new SimpleButton { Text = "Yerel Anahtarı Temizle", Location = new Point(385, 108), Width = 175, Height = 30 };
-        btnTemizle.Click += (_, _) =>
+        butonSatiri.Controls.Add(ButonOlustur("Bağlantıyı Test Et", async (_, _) =>
         {
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+                var (basarili, mesaj) = await _yapayZekaServisi.BaglantiyiTestEtAsync();
+                XtraMessageBox.Show(mesaj, "Yapay Zeka Bağlantı Testi", MessageBoxButtons.OK, basarili ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }));
+
+        butonSatiri.Controls.Add(ButonOlustur("Varsayılana Sıfırla (ML.NET)", (_, _) =>
+        {
+            _cmbAiSaglayici.SelectedItem = "Auto";
             _txtApiKey.Text = string.Empty;
-            YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(string.Empty, _txtAiModel.Text);
+            YerelAyarYoneticisi.YapayZekaAyarlariniKaydet("Auto", string.Empty, YerelAyarYoneticisi.VarsayilanOllamaModel);
             _yapayZekaServisi.YapilandirmayiYenile();
             _lblAiMod.Text = $"Aktif Mod: {_yapayZekaServisi.AktifModAdi}";
-            XtraMessageBox.Show("Yerel API anahtarı temizlendi; yerel analiz moduna geçildi.", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        };
+            XtraMessageBox.Show("Yerleşik ML.NET (Auto) moduna geçildi.", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }));
 
-        grpAi.Controls.AddRange(new Control[] { _txtApiKey, _txtAiModel, btnKaydet, btnTemizle });
+        void SatirEkle(int satir, string etiket, Control kontrol)
+        {
+            var lbl = EtiketOlustur(etiket);
+            lbl.Margin = new Padding(0, 6, 8, 8);
+            formDuzen.Controls.Add(lbl, 0, satir);
+            formDuzen.Controls.Add(kontrol, 1, satir);
+        }
+
+        SatirEkle(0, "Yapay Zeka Sağlayıcısı:", _cmbAiSaglayici);
+        SatirEkle(1, "API Anahtarı:", _txtApiKey);
+        SatirEkle(2, "Model Adı:", _txtAiModel);
+        formDuzen.Controls.Add(_lblAiSaglayiciNot, 1, 3);
+        formDuzen.Controls.Add(butonSatiri, 1, 4);
+
+        grpAi.Controls.Add(formDuzen);
 
         var grpDenetim = new GroupControl { Text = "Sistem Denetim Günlüğü (Audit Log — Son 200 İşlem)", Dock = DockStyle.Fill, Padding = new Padding(8) };
         (_gridDenetim, _viewDenetim) = GridOlustur();
@@ -726,13 +853,23 @@ public class MainForm : XtraForm
         view.OptionsBehavior.Editable = false;
         view.OptionsView.ShowGroupPanel = false;
         view.OptionsView.EnableAppearanceEvenRow = true;
+        view.OptionsView.ColumnAutoWidth = false;
         view.OptionsFind.AlwaysVisible = aramaPaneliGoster;
         view.OptionsView.ShowAutoFilterRow = aramaPaneliGoster;
-        view.RowHeight = 28;
+        view.RowHeight = 30;
         return (grid, view);
     }
 
-    // ==================== VERİ YENİLEME & GRAFİKLER ====================
+    private static void SutunlariOptimizeEt(GridView view)
+    {
+        view.BestFitColumns();
+        foreach (DevExpress.XtraGrid.Columns.GridColumn col in view.Columns)
+        {
+            col.Width = Math.Clamp(col.Width + 18, 75, 480);
+        }
+    }
+
+    // ==================== VERİ YENİLEME VE GRAFİKLER ====================
     private void TumVerileriYenile()
     {
         try
@@ -752,13 +889,13 @@ public class MainForm : XtraForm
             GrafikleriGuncelle();
 
             _gridRiskliVarliklar.DataSource = _sonOzet.EnRiskliVarliklar;
-            _viewRiskliVarliklar.BestFitColumns();
+            SutunlariOptimizeEt(_viewRiskliVarliklar);
 
             VarlikTablosunuDoldur();
             ZafiyetTablosunuDoldur();
 
             _gridSorumlular.DataSource = _sonSorumluOzetleri;
-            _viewSorumlular.BestFitColumns();
+            SutunlariOptimizeEt(_viewSorumlular);
 
             DenetimGunlugunuYenile();
             _lblDurumBilgisi.Text = $"Son güncelleme: {DateTime.Now:HH:mm:ss} · Strateji: {_sonOzet.AktifRiskStratejisi} · Ort. CVSS: {_sonOzet.OrtalamaCvss:0.00}";
@@ -838,7 +975,7 @@ public class MainForm : XtraForm
             RiskCarpani = v.RiskCarpaniHesapla(),
             VarsayilanPort = v.VarsayilanTaramaPortuGetir()
         }).ToList();
-        _viewVarliklar.BestFitColumns();
+        SutunlariOptimizeEt(_viewVarliklar);
         SeciliVarlikDetayGuncelle();
     }
 
@@ -885,7 +1022,7 @@ public class MainForm : XtraForm
             Sorumlu = z.Sorumlu?.AdSoyad ?? "Atanmadı",
             Tespit = z.TespitTarihi.ToString("dd.MM.yyyy")
         }).ToList();
-        _viewZafiyetler.BestFitColumns();
+        SutunlariOptimizeEt(_viewZafiyetler);
         SeciliZafiyetAksiyonlariniYukle();
     }
 
@@ -901,7 +1038,7 @@ public class MainForm : XtraForm
             k.Kullanici,
             k.Aciklama
         }).ToList();
-        _viewDenetim.BestFitColumns();
+        SutunlariOptimizeEt(_viewDenetim);
     }
 
     private static int? SeciliIdGetir(GridView view)
@@ -911,7 +1048,7 @@ public class MainForm : XtraForm
         return val != null ? Convert.ToInt32(val) : null;
     }
 
-    // ==================== CRUD & OPERASYON İŞLEMLERİ ====================
+    // ==================== CRUD VE OPERASYON İŞLEMLERİ ====================
     private void VarlikEkle()
     {
         using var form = new VarlikEditForm();
@@ -1092,7 +1229,7 @@ public class MainForm : XtraForm
             Sorumlu = a.Sorumlu?.AdSoyad ?? "-",
             a.Notlar
         }).ToList();
-        _viewAksiyonlar.BestFitColumns();
+        SutunlariOptimizeEt(_viewAksiyonlar);
     }
 
     private void SorumluEkle()
@@ -1146,7 +1283,7 @@ public class MainForm : XtraForm
         }
     }
 
-    // ==================== YAPAY ZEKA & DIŞA AKTARMA ====================
+    // ==================== YAPAY ZEKA VE DIŞA AKTARMA ====================
     private async Task SeciliZafiyetIcinAiOnerisiAlAsync()
     {
         int? id = SeciliIdGetir(_viewZafiyetler);

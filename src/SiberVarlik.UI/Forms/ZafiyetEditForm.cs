@@ -1,3 +1,4 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using SiberVarlik.Core.Entities;
@@ -40,7 +41,8 @@ public class ZafiyetEditForm : XtraForm
         _yapayZekaServisi = yapayZekaServisi;
 
         Text = mevcutZafiyet == null ? "Yeni Zafiyet Kaydı Ekle" : "Zafiyet Kaydını Düzenle";
-        Size = new Size(570, 610);
+        Size = new Size(640, 640);
+        MinimumSize = new Size(600, 600);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -50,49 +52,62 @@ public class ZafiyetEditForm : XtraForm
         VerileriDoldur();
     }
 
+    private static LabelControl Etiket(string metin)
+    {
+        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        return l;
+    }
+
     private void BilesenleriOlustur()
     {
-        var panel = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(18) };
-        Controls.Add(panel);
-
-        int y = 20;
-        int labelX = 22;
-        int inputX = 175;
-        int inputW = 350;
-
-        void EkleSatir(string baslik, Control kontrol, int yukseklik = 36)
+        var duzen = new TableLayoutPanel
         {
-            panel.Controls.Add(new LabelControl { Text = baslik, Location = new Point(labelX, y + 5) });
-            kontrol.Location = new Point(inputX, y);
-            kontrol.Width = inputW;
-            panel.Controls.Add(kontrol);
-            y += yukseklik;
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 11,
+            Padding = new Padding(20, 16, 20, 10)
+        };
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < 10; i++)
+            duzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        int r = 0;
+        void SatirEkle(string baslik, Control kontrol)
+        {
+            kontrol.Dock = DockStyle.Fill;
+            kontrol.Margin = new Padding(0, 0, 0, 9);
+            duzen.Controls.Add(Etiket(baslik), 0, r);
+            duzen.Controls.Add(kontrol, 1, r);
+            r++;
         }
 
         _txtCve = new TextEdit();
         _txtCve.Properties.NullValuePrompt = "Örn: CVE-2026-4410 veya ZAF-2026-001";
-        EkleSatir("CVE / Zafiyet Kodu:", _txtCve);
+        SatirEkle("CVE / Zafiyet Kodu:", _txtCve);
 
         _txtBaslik = new TextEdit();
-        EkleSatir("Zafiyet Başlığı:", _txtBaslik);
+        SatirEkle("Zafiyet Başlığı:", _txtBaslik);
 
         _cmbKategori = new ComboBoxEdit();
         _cmbKategori.Properties.Items.AddRange(Enum.GetValues(typeof(ZafiyetKategorisi)));
         _cmbKategori.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        EkleSatir("Kategori:", _cmbKategori);
+        SatirEkle("Kategori:", _cmbKategori);
 
         _spnCvss = new SpinEdit();
         _spnCvss.Properties.MinValue = 0;
         _spnCvss.Properties.MaxValue = 10;
         _spnCvss.Properties.Increment = 0.1m;
         _spnCvss.Properties.DisplayFormat.FormatString = "0.0";
-        _spnCvss.Properties.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
-        EkleSatir("CVSS Skoru (0-10):", _spnCvss);
+        _spnCvss.Properties.DisplayFormat.FormatType = FormatType.Numeric;
+        SatirEkle("CVSS Skoru (0-10):", _spnCvss);
 
         _cmbDurum = new ComboBoxEdit();
         _cmbDurum.Properties.Items.AddRange(Enum.GetValues(typeof(ZafiyetDurumu)));
         _cmbDurum.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        EkleSatir("Durum:", _cmbDurum);
+        SatirEkle("Durum:", _cmbDurum);
 
         _lkpVarlik = new LookUpEdit();
         _lkpVarlik.Properties.DataSource = _varliklar;
@@ -101,7 +116,7 @@ public class ZafiyetEditForm : XtraForm
         _lkpVarlik.Properties.NullText = "Varlık seçiniz...";
         _lkpVarlik.Properties.Columns.Add(new LookUpColumnInfo("Ad", "Varlık Adı"));
         _lkpVarlik.Properties.Columns.Add(new LookUpColumnInfo("IpAdresi", "IP Adresi"));
-        EkleSatir("Etkilenen Varlık:", _lkpVarlik);
+        SatirEkle("Etkilenen Varlık:", _lkpVarlik);
 
         _lkpSorumlu = new LookUpEdit();
         _lkpSorumlu.Properties.DataSource = _sorumlular;
@@ -110,48 +125,61 @@ public class ZafiyetEditForm : XtraForm
         _lkpSorumlu.Properties.NullText = "Sorumlu seçiniz (opsiyonel)...";
         _lkpSorumlu.Properties.Columns.Add(new LookUpColumnInfo("AdSoyad", "Ad Soyad"));
         _lkpSorumlu.Properties.Columns.Add(new LookUpColumnInfo("Unvan", "Ünvan"));
-        EkleSatir("Atanan Sorumlu:", _lkpSorumlu);
+        SatirEkle("Atanan Sorumlu:", _lkpSorumlu);
 
-        _txtAciklama = new MemoEdit { Height = 86 };
-        EkleSatir("Teknik Açıklama:", _txtAciklama, 96);
+        _txtAciklama = new MemoEdit { Height = 84 };
+        SatirEkle("Teknik Açıklama:", _txtAciklama);
 
         var btnAiTahmin = new SimpleButton
         {
-            Text = "Akıllı Kategori & CVSS Öner",
-            Location = new Point(inputX, y),
-            Width = 200,
-            Height = 28,
-            Visible = _yapayZekaServisi != null
+            Text = "ML.NET ile Kategori ve CVSS Tahmin Et",
+            Height = 32,
+            Width = 280,
+            Visible = _yapayZekaServisi != null,
+            Margin = new Padding(0, 0, 0, 6)
         };
         btnAiTahmin.Click += async (_, _) => await AiOtomatikAnalizCalistirAsync();
-        panel.Controls.Add(btnAiTahmin);
+        duzen.Controls.Add(btnAiTahmin, 1, r);
+        r++;
 
         _lblAiTahmin = new LabelControl
         {
             Text = string.Empty,
-            Location = new Point(labelX, y + 32),
             AutoSizeMode = LabelAutoSizeMode.Vertical,
-            Width = 505,
-            Appearance = { ForeColor = Color.DimGray, Font = new Font("Segoe UI", 8.5f) }
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 8),
+            Appearance = { ForeColor = Color.Gray, Font = new Font("Segoe UI", 8.5f) }
         };
-        panel.Controls.Add(_lblAiTahmin);
-        y += 62;
+        _lblAiTahmin.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        duzen.Controls.Add(_lblAiTahmin, 1, r);
+        r++;
 
         _txtAksiyonNotu = new TextEdit();
         _txtAksiyonNotu.Properties.NullValuePrompt = "İsteğe bağlı işlem / yama notu...";
-        EkleSatir("Aksiyon Notu:", _txtAksiyonNotu, 44);
+        SatirEkle("Aksiyon Notu:", _txtAksiyonNotu);
 
-        var btnKaydet = new SimpleButton { Text = "Kaydet", Location = new Point(325, y), Width = 95, Height = 34 };
-        btnKaydet.Click += (_, _) => Kaydet();
+        var altPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 52,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(0, 8, 20, 8)
+        };
 
-        var btnIptal = new SimpleButton { Text = "İptal", Location = new Point(430, y), Width = 95, Height = 34 };
+        var btnIptal = new SimpleButton { Text = "İptal", Width = 100, Height = 34 };
         btnIptal.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+
+        var btnKaydet = new SimpleButton { Text = "Kaydet", Width = 110, Height = 34, Margin = new Padding(0, 0, 10, 0) };
+        btnKaydet.Click += (_, _) => Kaydet();
 
         AcceptButton = btnKaydet;
         CancelButton = btnIptal;
 
-        panel.Controls.Add(btnKaydet);
-        panel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnKaydet);
+
+        Controls.Add(duzen);
+        Controls.Add(altPanel);
     }
 
     private void VerileriDoldur()
@@ -181,14 +209,26 @@ public class ZafiyetEditForm : XtraForm
         if (_yapayZekaServisi == null) return;
         if (string.IsNullOrWhiteSpace(_txtBaslik.Text) && string.IsNullOrWhiteSpace(_txtAciklama.Text))
         {
-            XtraMessageBox.Show("Otomatik analiz için önce başlık veya açıklama giriniz.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            XtraMessageBox.Show("Otomatik ML.NET analizi için önce başlık veya açıklama giriniz.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        var (kategori, cvss, gerekce) = await _yapayZekaServisi.ZafiyetOtomatikAnalizEtAsync(_txtBaslik.Text, _txtAciklama.Text);
-        _cmbKategori.SelectedItem = kategori;
-        _spnCvss.Value = Convert.ToDecimal(cvss);
-        _lblAiTahmin.Text = $"Öneri uygulandı ({kategori}, CVSS {cvss:0.0}): {gerekce}";
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+            var (kategori, cvss, gerekce) = await _yapayZekaServisi.ZafiyetOtomatikAnalizEtAsync(_txtBaslik.Text, _txtAciklama.Text);
+            _cmbKategori.SelectedItem = kategori;
+            _spnCvss.Value = Convert.ToDecimal(cvss);
+            _lblAiTahmin.Text = gerekce;
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show($"Analiz sırasında hata oluştu: {ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
     }
 
     private void Kaydet()

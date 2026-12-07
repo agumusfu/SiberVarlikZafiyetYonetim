@@ -1,5 +1,5 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Controls;
 using SiberVarlik.Core.Entities;
 using SiberVarlik.Core.Exceptions;
 
@@ -21,7 +21,8 @@ public class SorumluEditForm : XtraForm
     {
         _mevcut = mevcut;
         Text = mevcut == null ? "Yeni Güvenlik Sorumlusu Ekle" : "Güvenlik Sorumlusunu Düzenle";
-        Size = new Size(490, 340);
+        Size = new Size(530, 355);
+        MinimumSize = new Size(500, 340);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -31,53 +32,75 @@ public class SorumluEditForm : XtraForm
         VerileriDoldur();
     }
 
+    private static LabelControl Etiket(string metin)
+    {
+        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        return l;
+    }
+
     private void BilesenleriOlustur()
     {
-        var panel = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(18) };
-        Controls.Add(panel);
-
-        int y = 20;
-        int labelX = 22;
-        int inputX = 155;
-        int inputW = 290;
-
-        void EkleSatir(string baslik, Control kontrol)
+        var duzen = new TableLayoutPanel
         {
-            panel.Controls.Add(new LabelControl { Text = baslik, Location = new Point(labelX, y + 5) });
-            kontrol.Location = new Point(inputX, y);
-            kontrol.Width = inputW;
-            panel.Controls.Add(kontrol);
-            y += 40;
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 6,
+            Padding = new Padding(20, 18, 20, 12)
+        };
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        duzen.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < 5; i++)
+            duzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        int r = 0;
+        void SatirEkle(string baslik, Control kontrol)
+        {
+            kontrol.Dock = DockStyle.Fill;
+            kontrol.Margin = new Padding(0, 0, 0, 10);
+            duzen.Controls.Add(Etiket(baslik), 0, r);
+            duzen.Controls.Add(kontrol, 1, r);
+            r++;
         }
 
         _txtAdSoyad = new TextEdit();
-        EkleSatir("Ad Soyad:", _txtAdSoyad);
+        SatirEkle("Ad Soyad:", _txtAdSoyad);
 
         _txtEposta = new TextEdit();
         _txtEposta.Properties.NullValuePrompt = "ornek@kurum.edu.tr";
-        EkleSatir("E-posta:", _txtEposta);
+        SatirEkle("E-posta:", _txtEposta);
 
         _txtDepartman = new TextEdit { Text = "Siber Güvenlik Operasyon Merkezi (SOC)" };
-        EkleSatir("Departman:", _txtDepartman);
+        SatirEkle("Departman:", _txtDepartman);
 
         _txtUnvan = new TextEdit { Text = "Güvenlik Analisti" };
-        EkleSatir("Ünvan:", _txtUnvan);
+        SatirEkle("Ünvan:", _txtUnvan);
 
-        _chkAktif = new CheckEdit { Text = "Aktif Görevde", Location = new Point(inputX, y), Width = inputW, Checked = true };
-        panel.Controls.Add(_chkAktif);
-        y += 44;
+        _chkAktif = new CheckEdit { Text = "Aktif Görevde", Checked = true, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 10) };
+        duzen.Controls.Add(_chkAktif, 1, r);
 
-        var btnKaydet = new SimpleButton { Text = "Kaydet", Location = new Point(245, y), Width = 95, Height = 34 };
-        btnKaydet.Click += (_, _) => Kaydet();
-
-        var btnIptal = new SimpleButton { Text = "İptal", Location = new Point(350, y), Width = 95, Height = 34 };
+        var altPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 52,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(0, 8, 20, 8)
+        };
+        var btnIptal = new SimpleButton { Text = "İptal", Width = 100, Height = 34 };
         btnIptal.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+
+        var btnKaydet = new SimpleButton { Text = "Kaydet", Width = 110, Height = 34, Margin = new Padding(0, 0, 10, 0) };
+        btnKaydet.Click += (_, _) => Kaydet();
 
         AcceptButton = btnKaydet;
         CancelButton = btnIptal;
 
-        panel.Controls.Add(btnKaydet);
-        panel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnIptal);
+        altPanel.Controls.Add(btnKaydet);
+
+        Controls.Add(duzen);
+        Controls.Add(altPanel);
     }
 
     private void VerileriDoldur()
