@@ -28,9 +28,11 @@ public class AppDbContext : DbContext
     public DbSet<SunucuVarlik> Sunucular => Set<SunucuVarlik>();
     public DbSet<AgCihaziVarlik> AgCihazlari => Set<AgCihaziVarlik>();
     public DbSet<WebUygulamaVarlik> WebUygulamalari => Set<WebUygulamaVarlik>();
+    public DbSet<VeritabaniVarlik> Veritabanlari => Set<VeritabaniVarlik>();
     public DbSet<Zafiyet> Zafiyetler => Set<Zafiyet>();
     public DbSet<Sorumlu> Sorumlular => Set<Sorumlu>();
     public DbSet<AksiyonKaydi> AksiyonKayitlari => Set<AksiyonKaydi>();
+    public DbSet<DenetimKaydi> DenetimKayitlari => Set<DenetimKaydi>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -44,7 +46,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // TPH (Table-Per-Hierarchy) Kalıtım Yapılandırması
+        // TPH (Table-Per-Hierarchy) Kalıtım Yapılandırması — 4 Alt Sınıf
         modelBuilder.Entity<Core.Entities.SiberVarlik>(entity =>
         {
             entity.ToTable("SiberVarliklar");
@@ -52,11 +54,13 @@ public class AppDbContext : DbContext
             entity.Property(v => v.Ad).IsRequired().HasMaxLength(150);
             entity.Property(v => v.IpAdresi).IsRequired().HasMaxLength(45);
             entity.Property(v => v.Lokasyon).HasMaxLength(150);
+            entity.HasIndex(v => v.IpAdresi);
 
             entity.HasDiscriminator<string>("VarlikTipi")
                 .HasValue<SunucuVarlik>("Sunucu")
                 .HasValue<AgCihaziVarlik>("AgCihazi")
-                .HasValue<WebUygulamaVarlik>("WebUygulama");
+                .HasValue<WebUygulamaVarlik>("WebUygulama")
+                .HasValue<VeritabaniVarlik>("Veritabani");
         });
 
         modelBuilder.Entity<Sorumlu>(entity =>
@@ -67,6 +71,7 @@ public class AppDbContext : DbContext
             entity.Property(s => s.Eposta).IsRequired().HasMaxLength(150);
             entity.Property(s => s.Departman).HasMaxLength(120);
             entity.Property(s => s.Unvan).HasMaxLength(100);
+            entity.HasIndex(s => s.Eposta).IsUnique();
         });
 
         modelBuilder.Entity<Zafiyet>(entity =>
@@ -76,7 +81,12 @@ public class AppDbContext : DbContext
             entity.Property(z => z.CveKodu).IsRequired().HasMaxLength(40);
             entity.Property(z => z.Baslik).IsRequired().HasMaxLength(200);
             entity.Property(z => z.Aciklama).HasMaxLength(2000);
+            entity.HasIndex(z => new { z.SiberVarlikId, z.CveKodu });
+
             entity.Ignore(z => z.HesaplananSeviye);
+            entity.Ignore(z => z.HedefCozumTarihi);
+            entity.Ignore(z => z.SlaIhlaliVarMi);
+            entity.Ignore(z => z.AcikKalmaGunSayisi);
 
             entity.HasOne(z => z.SiberVarlik)
                 .WithMany(v => v.Zafiyetler)
@@ -104,6 +114,16 @@ public class AppDbContext : DbContext
                 .WithMany(s => s.Aksiyonlar)
                 .HasForeignKey(a => a.SorumluId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DenetimKaydi>(entity =>
+        {
+            entity.ToTable("DenetimKayitlari");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.HedefVarlik).IsRequired().HasMaxLength(80);
+            entity.Property(d => d.Aciklama).HasMaxLength(1000);
+            entity.Property(d => d.Kullanici).HasMaxLength(100);
+            entity.HasIndex(d => d.OlayTarihi);
         });
     }
 }
