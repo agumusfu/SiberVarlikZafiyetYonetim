@@ -8,6 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SiberVarlik.UI</RootNamespace>
     <AssemblyName>SiberVarlik.UI</AssemblyName>
+    <ApplicationIcon>Assets\app_logo.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
   <ItemGroup>
