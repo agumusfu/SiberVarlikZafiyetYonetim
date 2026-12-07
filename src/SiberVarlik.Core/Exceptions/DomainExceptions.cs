@@ -16,3 +16,11 @@ public class KayitBulunamadiException : Exception
     public KayitBulunamadiException(string entityName, int id)
         : base($"{entityName} (ID: {id}) bulunamadı.") { }
 }
+
+/// <summary>
+/// Alan veya güvenlik iş kuralları ihlal edildiğinde fırlatılan özel istisna.
+/// </summary>
+public class IsKuraliException : Exception
+{
+    public IsKuraliException(string message) : base(message) { }
+}

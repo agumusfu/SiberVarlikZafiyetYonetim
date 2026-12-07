@@ -31,5 +31,30 @@ public enum AksiyonTipi
     Atama = 2,
     YamaUygulama = 3,
     Dogrulama = 4,
-    Kapatma = 5
+    Kapatma = 5,
+    NotEkleme = 6
+}
+
+public enum ZafiyetKategorisi
+{
+    Ag = 1,
+    WebUygulama = 2,
+    IsletimSistemi = 3,
+    KimlikDogrulama = 4,
+    Veritabani = 5,
+    Yapilandirma = 6,
+    Kriptografi = 7,
+    Diger = 8
+}
+
+public enum DenetimOlayTipi
+{
+    Olusturma = 1,
+    Guncelleme = 2,
+    Silme = 3,
+    DurumDegisikligi = 4,
+    DisaAktarma = 5,
+    YapayZekaSorgusu = 6,
+    Yedekleme = 7,
+    SaglikKontrolu = 8
 }

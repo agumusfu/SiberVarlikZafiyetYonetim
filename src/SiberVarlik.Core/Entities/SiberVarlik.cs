@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using SiberVarlik.Core.Enums;
 using SiberVarlik.Core.Exceptions;
 
@@ -12,6 +13,7 @@ public abstract class SiberVarlik : BaseEntity
 {
     private string _ad = string.Empty;
     private string _ipAdresi = string.Empty;
+    private string _lokasyon = "Merkez Veri Merkezi";
 
     public string Ad
     {
@@ -20,7 +22,14 @@ public abstract class SiberVarlik : BaseEntity
         {
             if (string.IsNullOrWhiteSpace(value))
                 throw new DogrulamaException("Varlık adı boş bırakılamaz.");
-            _ad = value.Trim();
+
+            string temiz = value.Trim();
+            if (temiz.Length > 150)
+                throw new DogrulamaException("Varlık adı en fazla 150 karakter olabilir.");
+            if (temiz.Any(char.IsControl))
+                throw new DogrulamaException("Varlık adı kontrol karakteri içeremez.");
+
+            _ad = temiz;
         }
     }
 
@@ -29,13 +38,34 @@ public abstract class SiberVarlik : BaseEntity
         get => _ipAdresi;
         set
         {
-            if (string.IsNullOrWhiteSpace(value) || !IPAddress.TryParse(value.Trim(), out _))
-                throw new DogrulamaException($"Geçerli bir IP adresi giriniz (Girilen: '{value}').");
-            _ipAdresi = value.Trim();
+            if (string.IsNullOrWhiteSpace(value))
+                throw new DogrulamaException("IP adresi boş bırakılamaz.");
+
+            string temiz = value.Trim();
+            // IPAddress.TryParse tek tamsayıyı ("12345") IPv4 kabul edebildiği için noktalı IPv4 veya IPv6 zorunlu tutulur.
+            bool gecerliFormat = IPAddress.TryParse(temiz, out var parsed) &&
+                ((parsed.AddressFamily == AddressFamily.InterNetwork && temiz.Count(c => c == '.') == 3 && parsed.ToString() == temiz)
+                 || parsed.AddressFamily == AddressFamily.InterNetworkV6);
+
+            if (!gecerliFormat)
+                throw new DogrulamaException($"Geçerli bir IPv4 veya IPv6 adresi giriniz (Girilen: '{value}').");
+
+            _ipAdresi = temiz;
         }
     }
 
-    public string Lokasyon { get; set; } = "Merkez Veri Merkezi";
+    public string Lokasyon
+    {
+        get => _lokasyon;
+        set
+        {
+            string temiz = (value ?? string.Empty).Trim();
+            if (temiz.Length > 150)
+                throw new DogrulamaException("Lokasyon bilgisi en fazla 150 karakter olabilir.");
+            _lokasyon = string.IsNullOrEmpty(temiz) ? "Belirtilmedi" : temiz;
+        }
+    }
+
     public KritiklikSeviyesi Kritiklik { get; set; } = KritiklikSeviyesi.Orta;
     public VarlikDurumu Durum { get; set; } = VarlikDurumu.Aktif;
 
@@ -50,6 +80,11 @@ public abstract class SiberVarlik : BaseEntity
     /// Polimorfik risk çarpanı hesaplama metodu. Her varlık tipi kendi teknik özelliklerine göre risk çarpanını hesaplar.
     /// </summary>
     public abstract double RiskCarpaniHesapla();
+
+    /// <summary>
+    /// Erişilebilirlik kontrolünde kullanılacak varsayılan TCP port numarasını döndürür.
+    /// </summary>
+    public abstract int VarsayilanTaramaPortuGetir();
 
     /// <summary>
     /// Varlığın teknik özet bilgisini döndürür; alt sınıflar tarafından ezilebilir (override).
@@ -72,8 +107,21 @@ public abstract class SiberVarlik : BaseEntity
 public class SunucuVarlik : SiberVarlik
 {
     private int _acikPortSayisi;
+    private string _isletimSistemi = "Ubuntu Server 24.04 LTS";
 
-    public string IsletimSistemi { get; set; } = "Ubuntu Server 24.04 LTS";
+    public string IsletimSistemi
+    {
+        get => _isletimSistemi;
+        set
+        {
+            string temiz = (value ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(temiz))
+                throw new DogrulamaException("İşletim sistemi bilgisi boş bırakılamaz.");
+            if (temiz.Length > 120)
+                throw new DogrulamaException("İşletim sistemi adı en fazla 120 karakter olabilir.");
+            _isletimSistemi = temiz;
+        }
+    }
 
     public int AcikPortSayisi
     {
@@ -94,6 +142,9 @@ public class SunucuVarlik : SiberVarlik
         return Math.Round(KritiklikBazCarpani() + portEtkisi, 2);
     }
 
+    public override int VarsayilanTaramaPortuGetir() =>
+        IsletimSistemi.Contains("Windows", StringComparison.OrdinalIgnoreCase) ? 3389 : 22;
+
     public override string TeknikOzetGetir()
     {
         return $"{base.TeknikOzetGetir()} | OS: {IsletimSistemi}, Açık Port: {AcikPortSayisi}";
@@ -102,7 +153,22 @@ public class SunucuVarlik : SiberVarlik
 
 public class AgCihaziVarlik : SiberVarlik
 {
-    public string FirmwareSurumu { get; set; } = "v1.0.0";
+    private string _firmwareSurumu = "v1.0.0";
+
+    public string FirmwareSurumu
+    {
+        get => _firmwareSurumu;
+        set
+        {
+            string temiz = (value ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(temiz))
+                throw new DogrulamaException("Firmware sürümü boş bırakılamaz.");
+            if (temiz.Length > 80)
+                throw new DogrulamaException("Firmware sürümü en fazla 80 karakter olabilir.");
+            _firmwareSurumu = temiz;
+        }
+    }
+
     public bool InternetErisimiVarMi { get; set; }
 
     public override string VarlikTipiAdi => "Ağ Cihazı";
@@ -113,6 +179,8 @@ public class AgCihaziVarlik : SiberVarlik
         return Math.Round(KritiklikBazCarpani() + internetEtkisi, 2);
     }
 
+    public override int VarsayilanTaramaPortuGetir() => 443;
+
     public override string TeknikOzetGetir()
     {
         string erisim = InternetErisimiVarMi ? "İnternete Açık" : "İç Ağ";
@@ -122,19 +190,110 @@ public class AgCihaziVarlik : SiberVarlik
 
 public class WebUygulamaVarlik : SiberVarlik
 {
-    public string Url { get; set; } = "https://uygulama.kurum.local";
-    public string KimlikDogrulamaTipi { get; set; } = "OAuth2 / JWT";
+    private string _url = "https://uygulama.kurum.local";
+    private string _kimlikDogrulamaTipi = "OAuth2 / JWT";
+
+    public string Url
+    {
+        get => _url;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new DogrulamaException("Web uygulaması URL adresi boş bırakılamaz.");
+
+            string temiz = value.Trim();
+            if (!Uri.TryCreate(temiz, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new DogrulamaException("URL yalnızca geçerli 'http://' veya 'https://' şeması ile başlamalıdır.");
+            }
+
+            if (temiz.Length > 300)
+                throw new DogrulamaException("URL en fazla 300 karakter olabilir.");
+
+            _url = temiz;
+        }
+    }
+
+    public string KimlikDogrulamaTipi
+    {
+        get => _kimlikDogrulamaTipi;
+        set
+        {
+            string temiz = (value ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(temiz))
+                throw new DogrulamaException("Kimlik doğrulama tipi boş bırakılamaz.");
+            _kimlikDogrulamaTipi = temiz;
+        }
+    }
 
     public override string VarlikTipiAdi => "Web Uygulaması";
 
     public override double RiskCarpaniHesapla()
     {
         double authEtkisi = KimlikDogrulamaTipi.Contains("Yok", StringComparison.OrdinalIgnoreCase) ? 0.7 : 0.25;
-        return Math.Round(KritiklikBazCarpani() + authEtkisi, 2);
+        double httpEtkisi = Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? 0.2 : 0.0;
+        return Math.Round(KritiklikBazCarpani() + authEtkisi + httpEtkisi, 2);
+    }
+
+    public override int VarsayilanTaramaPortuGetir()
+    {
+        if (Uri.TryCreate(Url, UriKind.Absolute, out var uri))
+            return uri.Port;
+        return 443;
     }
 
     public override string TeknikOzetGetir()
     {
         return $"{base.TeknikOzetGetir()} | URL: {Url}, Auth: {KimlikDogrulamaTipi}";
+    }
+}
+
+public class VeritabaniVarlik : SiberVarlik
+{
+    private string _veritabaniMotoru = "PostgreSQL 16";
+    private int _port = 5432;
+
+    public string VeritabaniMotoru
+    {
+        get => _veritabaniMotoru;
+        set
+        {
+            string temiz = (value ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(temiz))
+                throw new DogrulamaException("Veritabanı motoru boş bırakılamaz.");
+            if (temiz.Length > 100)
+                throw new DogrulamaException("Veritabanı motoru adı en fazla 100 karakter olabilir.");
+            _veritabaniMotoru = temiz;
+        }
+    }
+
+    public int Port
+    {
+        get => _port;
+        set
+        {
+            if (value < 1 || value > 65535)
+                throw new DogrulamaException("Veritabanı port numarası 1 ile 65535 arasında olmalıdır.");
+            _port = value;
+        }
+    }
+
+    public bool SifrelemeAktifMi { get; set; } = true;
+
+    public override string VarlikTipiAdi => "Veritabanı";
+
+    public override double RiskCarpaniHesapla()
+    {
+        double sifrelemeEtkisi = SifrelemeAktifMi ? 0.15 : 0.55;
+        return Math.Round(KritiklikBazCarpani() + sifrelemeEtkisi, 2);
+    }
+
+    public override int VarsayilanTaramaPortuGetir() => Port;
+
+    public override string TeknikOzetGetir()
+    {
+        string sifreleme = SifrelemeAktifMi ? "TDE/TLS Şifreli" : "Şifreleme Kapalı";
+        return $"{base.TeknikOzetGetir()} | Motor: {VeritabaniMotoru} (Port: {Port}), {sifreleme}";
     }
 }

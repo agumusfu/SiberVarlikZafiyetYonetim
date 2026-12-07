@@ -12,15 +12,19 @@ public interface IVarlikService
     void VarlikGuncelle(Entities.SiberVarlik varlik);
     void VarlikSil(int id);
     double VarlikToplamRiskSkoruHesapla(int varlikId);
+    Task<SaglikKontrolSonucDto> VarlikSaglikKontroluYapAsync(int varlikId, int timeoutMs = 1500);
 }
 
 public interface IZafiyetService
 {
+    IRiskHesaplamaStratejisi AktifStrateji { get; }
+    void RiskStratejisiDegistir(IRiskHesaplamaStratejisi yeniStrateji);
     List<Zafiyet> TumZafiyetleriGetir();
     Zafiyet ZafiyetGetir(int id);
     void ZafiyetEkle(Zafiyet zafiyet, string? ilkNot = null);
     void ZafiyetGuncelle(Zafiyet zafiyet, string? aksiyonNotu = null);
     void ZafiyetDurumGuncelle(int zafiyetId, ZafiyetDurumu yeniDurum, int? sorumluId, string notlar);
+    void ZafiyetAksiyonNotuEkle(int zafiyetId, AksiyonTipi tip, int? sorumluId, string notlar);
     void ZafiyetSil(int id);
     List<AksiyonKaydi> ZafiyetAksiyonlariniGetir(int zafiyetId);
     DashboardOzetDto DashboardOzetiGetir();
@@ -29,14 +33,25 @@ public interface IZafiyetService
 public interface ISorumluService
 {
     List<Sorumlu> TumSorumlulariGetir();
+    List<SorumluOzetDto> SorumluOzetleriniGetir();
+    Sorumlu SorumluGetir(int id);
     void SorumluEkle(Sorumlu sorumlu);
+    void SorumluGuncelle(Sorumlu sorumlu);
     void SorumluSil(int id);
+}
+
+public interface IDenetimService
+{
+    void KayitEkle(DenetimOlayTipi olayTipi, string hedefVarlik, int? hedefId, string aciklama);
+    List<DenetimKaydi> SonKayitlariGetir(int adet = 200);
 }
 
 public interface IYapayZekaServisi
 {
     bool BulutApiAktifMi { get; }
     string AktifModAdi { get; }
+    void YapilandirmayiYenile();
     Task<string> ZafiyetCozumOnerisiUretAsync(Zafiyet zafiyet);
     Task<string> GuvenlikAsistaniSorAsync(string kullaniciSorusu, DashboardOzetDto ozet, List<Zafiyet> acikZafiyetler);
+    Task<(ZafiyetKategorisi Kategori, double TahminiCvss, string Gerekce)> ZafiyetOtomatikAnalizEtAsync(string baslik, string aciklama);
 }
