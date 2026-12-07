@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using SiberVarlik.Core.Exceptions;
 
 namespace SiberVarlik.Business.Security;
 
@@ -9,6 +11,19 @@ namespace SiberVarlik.Business.Security;
 public static class YerelAyarYoneticisi
 {
     public const string VarsayilanModel = "gemini-2.5-flash";
+    private static readonly Regex GecerliModelRegex = new(@"^[a-zA-Z0-9._-]{3,64}$", RegexOptions.Compiled);
+
+    public static string ModelAdiniDogrula(string? model)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            return VarsayilanModel;
+
+        string temiz = model.Trim();
+        if (!GecerliModelRegex.IsMatch(temiz))
+            throw new DogrulamaException("Geçersiz yapay zeka model adı. Yalnızca harf, rakam, '.', '_' ve '-' kullanılabilir.");
+
+        return temiz;
+    }
 
     public static string YerelAyarDosyaYolu
     {
@@ -47,7 +62,12 @@ public static class YerelAyarYoneticisi
                     string? key = aiSection.TryGetProperty("ApiKey", out var k) ? k.GetString() : null;
                     string? model = aiSection.TryGetProperty("Model", out var m) ? m.GetString() : VarsayilanModel;
                     if (!string.IsNullOrWhiteSpace(key) && !key.Contains("BURAYA_KENDI", StringComparison.OrdinalIgnoreCase))
-                        return (key.Trim(), string.IsNullOrWhiteSpace(model) ? VarsayilanModel : model.Trim());
+                    {
+                        string guvenliModel = GecerliModelRegex.IsMatch((model ?? string.Empty).Trim())
+                            ? model!.Trim()
+                            : VarsayilanModel;
+                        return (key.Trim(), guvenliModel);
+                    }
                 }
             }
             catch
@@ -61,7 +81,7 @@ public static class YerelAyarYoneticisi
 
     public static void YapayZekaAyarlariniKaydet(string? apiKey, string model)
     {
-        string secilenModel = string.IsNullOrWhiteSpace(model) ? VarsayilanModel : model.Trim();
+        string secilenModel = ModelAdiniDogrula(model);
         var payload = new
         {
             AI = new

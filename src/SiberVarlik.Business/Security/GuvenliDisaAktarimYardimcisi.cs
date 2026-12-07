@@ -21,8 +21,9 @@ public static class GuvenliDisaAktarimYardimcisi
             return "\"\"";
 
         string temiz = deger.Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ");
+        string solBosluksuz = temiz.TrimStart();
 
-        if (temiz.Length > 0 && TehlikeliBaslangicKarakterleri.Contains(temiz[0]))
+        if (solBosluksuz.Length > 0 && TehlikeliBaslangicKarakterleri.Contains(solBosluksuz[0]))
         {
             temiz = "'" + temiz;
         }

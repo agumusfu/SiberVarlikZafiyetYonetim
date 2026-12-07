@@ -667,23 +667,34 @@ public class MainForm : XtraForm
 
         var grpAi = new GroupControl { Text = "Yapay Zeka (Google Gemini) Yerel Yapılandırması", Dock = DockStyle.Top, Height = 152, Padding = new Padding(14) };
 
+        var (_, mevcutModel) = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
+
         grpAi.Controls.Add(new LabelControl { Text = "Gemini API Anahtarı:", Location = new Point(16, 38) });
         _txtApiKey = new TextEdit { Location = new Point(165, 34), Width = 420 };
         _txtApiKey.Properties.UseSystemPasswordChar = true;
-        _txtApiKey.Properties.NullValuePrompt = "Anahtar yalnızca yerel %LocalAppData% klasörüne kaydedilir (Git'e eklenmez)";
+        _txtApiKey.Properties.NullValuePrompt = _yapayZekaServisi.BulutApiAktifMi
+            ? "Kayıtlı anahtar mevcut (değiştirmek için yenisini girin)"
+            : "Anahtar yalnızca yerel %LocalAppData% klasörüne kaydedilir (Git'e eklenmez)";
 
         grpAi.Controls.Add(new LabelControl { Text = "Model Adı:", Location = new Point(16, 74) });
-        _txtAiModel = new TextEdit { Location = new Point(165, 70), Width = 240, Text = YerelAyarYoneticisi.VarsayilanModel };
+        _txtAiModel = new TextEdit { Location = new Point(165, 70), Width = 240, Text = mevcutModel };
 
         var btnKaydet = new SimpleButton { Text = "Ayarları Kaydet ve Etkinleştir", Location = new Point(165, 108), Width = 210, Height = 30 };
         btnKaydet.Click += (_, _) =>
         {
-            YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(_txtApiKey.Text, _txtAiModel.Text);
-            _yapayZekaServisi.YapilandirmayiYenile();
-            _lblAiMod.Text = $"Aktif Mod: {_yapayZekaServisi.AktifModAdi}";
-            _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, "Yapay zeka yapılandırması güncellendi.");
-            DenetimGunlugunuYenile();
-            XtraMessageBox.Show($"Yapılandırma kaydedildi.\nAktif Mod: {_yapayZekaServisi.AktifModAdi}", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            try
+            {
+                YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(_txtApiKey.Text, _txtAiModel.Text);
+                _yapayZekaServisi.YapilandirmayiYenile();
+                _lblAiMod.Text = $"Aktif Mod: {_yapayZekaServisi.AktifModAdi}";
+                _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, "Yapay zeka yapılandırması güncellendi.");
+                DenetimGunlugunuYenile();
+                XtraMessageBox.Show($"Yapılandırma kaydedildi.\nAktif Mod: {_yapayZekaServisi.AktifModAdi}", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(ex.Message, "Doğrulama Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         };
 
         var btnTemizle = new SimpleButton { Text = "Yerel Anahtarı Temizle", Location = new Point(385, 108), Width = 175, Height = 30 };
@@ -841,8 +852,9 @@ public class MainForm : XtraForm
             return;
         }
 
-        double skor = _varlikService.VarlikToplamRiskSkoruHesapla(varlik.Id);
-        _lblVarlikDetay.Text = $"{varlik.TeknikOzetGetir()}  |  Polimorfik Çarpan: {varlik.RiskCarpaniHesapla():0.00}x  |  Standart Risk Skoru: {skor:0.00}";
+        var aciklar = varlik.Zafiyetler.Where(z => z.Durum != ZafiyetDurumu.Cozuldu && z.Durum != ZafiyetDurumu.RiskKabulEdildi);
+        double skor = _zafiyetService.AktifStrateji.VarlikRiskSkoruHesapla(varlik, aciklar);
+        _lblVarlikDetay.Text = $"{varlik.TeknikOzetGetir()}  |  Polimorfik Çarpan: {varlik.RiskCarpaniHesapla():0.00}x  |  Aktif Strateji Risk Skoru: {skor:0.00}";
     }
 
     private void ZafiyetTablosunuDoldur()
@@ -971,6 +983,10 @@ public class MainForm : XtraForm
                 "Erişilebilirlik Kontrol Sonucu",
                 MessageBoxButtons.OK,
                 sonuc.PingBasariliMi || sonuc.PortAcikMi ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show($"Erişilebilirlik testi başarısız oldu: {ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {
@@ -1147,6 +1163,10 @@ public class MainForm : XtraForm
             string oneri = await _yapayZekaServisi.ZafiyetCozumOnerisiUretAsync(zafiyet);
             XtraMessageBox.Show(oneri, $"Yapay Zeka Çözüm Önerisi — {zafiyet.CveKodu}", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show($"Yapay zeka önerisi alınırken hata oluştu: {ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         finally
         {
             Cursor = Cursors.Default;
@@ -1169,6 +1189,10 @@ public class MainForm : XtraForm
             string blok = $"[{DateTime.Now:HH:mm:ss}] SORU: {soru.Trim()}\r\n{yanit.Replace("\n", Environment.NewLine)}\r\n{new string('-', 72)}\r\n\r\n";
             _txtAiSohbet.Text = blok + _txtAiSohbet.Text;
             _txtAiSoru.Text = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show($"Asistan yanıtı alınırken hata oluştu: {ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {
@@ -1240,7 +1264,8 @@ public class MainForm : XtraForm
             File.WriteAllText(dialog.FileName, html);
             _denetimService.KayitEkle(DenetimOlayTipi.DisaAktarma, "HTML", null, $"Yönetici HTML raporu oluşturuldu: {Path.GetFileName(dialog.FileName)}");
 
-            if (XtraMessageBox.Show("HTML yönetici raporu oluşturuldu. Varsayılan tarayıcıda açılsın mı?",
+            if (dialog.FileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
+                XtraMessageBox.Show("HTML yönetici raporu oluşturuldu. Varsayılan tarayıcıda açılsın mı?",
                 "Rapor Hazır", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             {
                 Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
