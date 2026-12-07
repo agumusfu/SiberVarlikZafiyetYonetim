@@ -4,26 +4,27 @@ using SiberVarlik.Core.Exceptions;
 
 namespace SiberVarlik.Business.Security;
 
+public record YapayZekaYapilandirma(string Saglayici, string? ApiKey, string Model, string? OzelEndpoint = null);
+
 /// <summary>
 /// API anahtarını asla kaynak kod deposuna yazmadan yerel %LocalAppData% veya
 /// .gitignore içindeki appsettings.local.json üzerinden güvenle yönetir.
+/// Desteklenen sağlayıcılar: Auto (ML.NET + Ollama), Groq, OpenRouter, Gemini, Ollama.
 /// </summary>
 public static class YerelAyarYoneticisi
 {
-    public const string VarsayilanModel = "gemini-2.5-flash";
-    private static readonly Regex GecerliModelRegex = new(@"^[a-zA-Z0-9._-]{3,64}$", RegexOptions.Compiled);
+    public const string VarsayilanSaglayici = "Auto";
+    public const string VarsayilanGeminiModel = "gemini-2.5-flash";
+    public const string VarsayilanGroqModel = "llama-3.3-70b-versatile";
+    public const string VarsayilanOpenRouterModel = "meta-llama/llama-3.3-70b-instruct:free";
+    public const string VarsayilanOllamaModel = "llama3.2";
 
-    public static string ModelAdiniDogrula(string? model)
+    // OpenRouter modelleri '/' ve ':' içerebilir (ör. meta-llama/llama-3.3-70b-instruct:free), ancak '..' ve '?' yasaktır.
+    private static readonly Regex GecerliModelRegex = new(@"^[a-zA-Z0-9._:/-]{2,90}$", RegexOptions.Compiled);
+    private static readonly HashSet<string> GecerliSaglayicilar = new(StringComparer.OrdinalIgnoreCase)
     {
-        if (string.IsNullOrWhiteSpace(model))
-            return VarsayilanModel;
-
-        string temiz = model.Trim();
-        if (!GecerliModelRegex.IsMatch(temiz))
-            throw new DogrulamaException("Geçersiz yapay zeka model adı. Yalnızca harf, rakam, '.', '_' ve '-' kullanılabilir.");
-
-        return temiz;
-    }
+        "Auto", "Groq", "OpenRouter", "Gemini", "Ollama"
+    };
 
     public static string YerelAyarDosyaYolu
     {
@@ -36,11 +37,52 @@ public static class YerelAyarYoneticisi
         }
     }
 
-    public static (string? ApiKey, string Model) YapayZekaAyarlariniOku()
+    public static string VarsayilanModelGetir(string saglayici) => saglayici.ToLowerInvariant() switch
     {
-        string? envKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-        if (!string.IsNullOrWhiteSpace(envKey))
-            return (envKey.Trim(), VarsayilanModel);
+        "groq" => VarsayilanGroqModel,
+        "openrouter" => VarsayilanOpenRouterModel,
+        "ollama" => VarsayilanOllamaModel,
+        "gemini" => VarsayilanGeminiModel,
+        _ => VarsayilanGroqModel
+    };
+
+    public static string ModelAdiniDogrula(string? model, string saglayici = "Gemini")
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            return VarsayilanModelGetir(saglayici);
+
+        string temiz = model.Trim();
+        if (!GecerliModelRegex.IsMatch(temiz) || temiz.Contains("..") || temiz.Contains('?') || temiz.Contains('&'))
+            throw new DogrulamaException("Geçersiz yapay zeka model adı. Path traversal veya sorgu karakteri içeremez.");
+
+        return temiz;
+    }
+
+    public static string SaglayiciDogrula(string? saglayici)
+    {
+        if (string.IsNullOrWhiteSpace(saglayici))
+            return VarsayilanSaglayici;
+
+        string temiz = saglayici.Trim();
+        return GecerliSaglayicilar.Contains(temiz)
+            ? temiz
+            : throw new DogrulamaException($"Desteklenmeyen yapay zeka sağlayıcısı: '{saglayici}'.");
+    }
+
+    public static YapayZekaYapilandirma YapayZekaAyarlariniOku()
+    {
+        // Ortam değişkeni öncelikleri: GROQ_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY
+        string? groqEnv = Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        if (!string.IsNullOrWhiteSpace(groqEnv))
+            return new YapayZekaYapilandirma("Groq", groqEnv.Trim(), VarsayilanGroqModel);
+
+        string? openRouterEnv = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
+        if (!string.IsNullOrWhiteSpace(openRouterEnv))
+            return new YapayZekaYapilandirma("OpenRouter", openRouterEnv.Trim(), VarsayilanOpenRouterModel);
+
+        string? geminiEnv = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        if (!string.IsNullOrWhiteSpace(geminiEnv))
+            return new YapayZekaYapilandirma("Gemini", geminiEnv.Trim(), VarsayilanGeminiModel);
 
         string[] adayYollar =
         [
@@ -59,15 +101,22 @@ public static class YerelAyarYoneticisi
                 using var doc = JsonDocument.Parse(File.ReadAllText(yol));
                 if (doc.RootElement.TryGetProperty("AI", out var aiSection))
                 {
+                    string provider = aiSection.TryGetProperty("Provider", out var p) && !string.IsNullOrWhiteSpace(p.GetString())
+                        ? p.GetString()!.Trim()
+                        : VarsayilanSaglayici;
+                    if (!GecerliSaglayicilar.Contains(provider))
+                        provider = VarsayilanSaglayici;
+
                     string? key = aiSection.TryGetProperty("ApiKey", out var k) ? k.GetString() : null;
-                    string? model = aiSection.TryGetProperty("Model", out var m) ? m.GetString() : VarsayilanModel;
-                    if (!string.IsNullOrWhiteSpace(key) && !key.Contains("BURAYA_KENDI", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string guvenliModel = GecerliModelRegex.IsMatch((model ?? string.Empty).Trim())
-                            ? model!.Trim()
-                            : VarsayilanModel;
-                        return (key.Trim(), guvenliModel);
-                    }
+                    if (!string.IsNullOrWhiteSpace(key) && key.Contains("BURAYA_KENDI", StringComparison.OrdinalIgnoreCase))
+                        key = null;
+
+                    string? modelRaw = aiSection.TryGetProperty("Model", out var m) ? m.GetString() : null;
+                    string model = !string.IsNullOrWhiteSpace(modelRaw) && GecerliModelRegex.IsMatch(modelRaw.Trim()) && !modelRaw.Contains("..")
+                        ? modelRaw.Trim()
+                        : VarsayilanModelGetir(provider);
+
+                    return new YapayZekaYapilandirma(provider, string.IsNullOrWhiteSpace(key) ? null : key.Trim(), model);
                 }
             }
             catch
@@ -76,17 +125,19 @@ public static class YerelAyarYoneticisi
             }
         }
 
-        return (null, VarsayilanModel);
+        return new YapayZekaYapilandirma(VarsayilanSaglayici, null, VarsayilanOllamaModel);
     }
 
-    public static void YapayZekaAyarlariniKaydet(string? apiKey, string model)
+    public static void YapayZekaAyarlariniKaydet(string saglayici, string? apiKey, string model)
     {
-        string secilenModel = ModelAdiniDogrula(model);
+        string dogrulanmisSaglayici = SaglayiciDogrula(saglayici);
+        string secilenModel = ModelAdiniDogrula(model, dogrulanmisSaglayici);
+
         var payload = new
         {
             AI = new
             {
-                Provider = "Gemini",
+                Provider = dogrulanmisSaglayici,
                 Model = secilenModel,
                 ApiKey = (apiKey ?? string.Empty).Trim()
             }

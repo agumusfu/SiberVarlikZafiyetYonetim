@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.ML" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SiberVarlik.Core\SiberVarlik.Core.csproj" />
     <ProjectReference Include="..\SiberVarlik.Data\SiberVarlik.Data.csproj" />
   </ItemGroup>

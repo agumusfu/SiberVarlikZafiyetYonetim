@@ -1,5 +1,7 @@
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using SiberVarlik.Business.AI;
 using SiberVarlik.Business.Security;
 using SiberVarlik.Core.DTOs;
 using SiberVarlik.Core.Entities;
@@ -9,8 +11,10 @@ using SiberVarlik.Core.Interfaces;
 namespace SiberVarlik.Business.Services;
 
 /// <summary>
-/// Google Gemini bulut API'si ile çalışan (API anahtarı URL yerine 'x-goog-api-key' HTTP başlığında gönderilir),
-/// anahtar tanımlı olmadığında veya ağ erişimi yokken yerel akıllı analiz motoruna (Fallback) düşen Yapay Zeka servisi.
+/// Çoklu sağlayıcılı Yapay Zeka servisi:
+/// - Sıfır kurulumla anında çalışan yerleşik ML.NET (Microsoft.ML) sınıflandırma/CVSS tahmin motoru
+/// - Popüler ücretsiz katmanlı API'ler: Groq (Llama 3.3), OpenRouter (Ücretsiz Modeller), Google Gemini (x-goog-api-key)
+/// - Yerel anahtarsız LLM desteği: Ollama (http://localhost:11434)
 /// </summary>
 public class YapayZekaAsistanService : IYapayZekaServisi
 {
@@ -18,22 +22,23 @@ public class YapayZekaAsistanService : IYapayZekaServisi
 
     private readonly HttpClient _httpClient;
     private readonly IDenetimService? _denetimService;
-    private string? _apiKey;
-    private string _model = YerelAyarYoneticisi.VarsayilanModel;
+    private YapayZekaYapilandirma _ayar = new(YerelAyarYoneticisi.VarsayilanSaglayici, null, YerelAyarYoneticisi.VarsayilanOllamaModel);
 
     public YapayZekaAsistanService(
         HttpClient? httpClient = null,
         IDenetimService? denetimService = null,
         string? explicitApiKey = null,
-        string? explicitModel = null)
+        string? explicitModel = null,
+        string? explicitProvider = null)
     {
-        _httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        _httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         _denetimService = denetimService;
 
-        if (explicitApiKey != null)
+        if (explicitApiKey != null || explicitProvider != null)
         {
-            _apiKey = string.IsNullOrWhiteSpace(explicitApiKey) ? null : explicitApiKey.Trim();
-            _model = string.IsNullOrWhiteSpace(explicitModel) ? YerelAyarYoneticisi.VarsayilanModel : explicitModel.Trim();
+            string saglayici = string.IsNullOrWhiteSpace(explicitProvider) ? "Gemini" : explicitProvider.Trim();
+            string model = string.IsNullOrWhiteSpace(explicitModel) ? YerelAyarYoneticisi.VarsayilanModelGetir(saglayici) : explicitModel.Trim();
+            _ayar = new YapayZekaYapilandirma(saglayici, string.IsNullOrWhiteSpace(explicitApiKey) ? null : explicitApiKey.Trim(), model);
         }
         else
         {
@@ -41,15 +46,42 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         }
     }
 
-    public bool BulutApiAktifMi => !string.IsNullOrWhiteSpace(_apiKey);
+    public string AktifSaglayici => _ayar.Saglayici;
 
-    public string AktifModAdi => BulutApiAktifMi
-        ? $"Bulut Yapay Zeka ({_model})"
-        : "Yerel Akıllı Analiz Modu (Ayarlar'dan veya GEMINI_API_KEY ile Bulut API açılabilir)";
+    public bool BulutApiAktifMi =>
+        (_ayar.Saglayici.Equals("Ollama", StringComparison.OrdinalIgnoreCase)) ||
+        (!string.IsNullOrWhiteSpace(_ayar.ApiKey) && !_ayar.Saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase));
+
+    public string AktifModAdi => _ayar.Saglayici.ToLowerInvariant() switch
+    {
+        "groq" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"Groq Bulut LLM ({_ayar.Model}) + ML.NET",
+        "openrouter" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"OpenRouter Ücretsiz LLM ({_ayar.Model}) + ML.NET",
+        "gemini" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"Google Gemini ({_ayar.Model}) + ML.NET",
+        "ollama" => $"Ollama Yerel LLM ({_ayar.Model}) + ML.NET",
+        _ => "Yerleşik ML.NET Makine Öğrenmesi + Akıllı Analiz (Ayarlar'dan Groq / OpenRouter / Gemini / Ollama seçilebilir)"
+    };
 
     public void YapilandirmayiYenile()
     {
-        (_apiKey, _model) = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
+        _ayar = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
+    }
+
+    public async Task<(bool Basarili, string Mesaj)> BaglantiyiTestEtAsync()
+    {
+        if (_ayar.Saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase))
+        {
+            var (_, guven, cvss, _) = MlNetZafiyetSiniflandirici.Ornek.TahminEt("SQL Injection", "Parametrik sorgu eksik");
+            return (true, $"Yerleşik ML.NET modeli aktif ve hazır (Örnek test güveni: %{guven:0.0}, CVSS tahmini: {cvss:0.0}). Bulut LLM için Groq, OpenRouter veya Gemini seçip ücretsiz anahtar girebilirsiniz.");
+        }
+
+        string? yanit = await LlmCagirAsync(
+            "Kısa bir bağlantı testi yanıtı ver.",
+            "Sadece 'Bağlantı başarılı.' yaz.");
+
+        if (!string.IsNullOrWhiteSpace(yanit))
+            return (true, $"{_ayar.Saglayici} ({_ayar.Model}) bağlantısı başarılı! Yanıt: {Temizle(yanit, 120)}");
+
+        return (false, $"{_ayar.Saglayici} ({_ayar.Model}) uç noktasına ulaşılamadı veya API anahtarı geçersiz. Uygulama bu durumda ML.NET motoruyla kesintisiz çalışmaya devam eder.");
     }
 
     public async Task<string> ZafiyetCozumOnerisiUretAsync(Zafiyet zafiyet)
@@ -60,7 +92,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             DenetimOlayTipi.YapayZekaSorgusu,
             "Zafiyet",
             zafiyet.Id,
-            $"{zafiyet.CveKodu} için yapay zeka çözüm önerisi istendi ({(BulutApiAktifMi ? "Bulut" : "Yerel")}).");
+            $"{zafiyet.CveKodu} için yapay zeka çözüm önerisi istendi ({_ayar.Saglayici}).");
 
         if (BulutApiAktifMi)
         {
@@ -82,9 +114,9 @@ public class YapayZekaAsistanService : IYapayZekaServisi
                 </zafiyet_verisi>
                 """;
 
-            var bulutYanit = await GeminiApiCagirAsync(sistemTalimati, kullaniciVerisi);
+            var bulutYanit = await LlmCagirAsync(sistemTalimati, kullaniciVerisi);
             if (!string.IsNullOrWhiteSpace(bulutYanit))
-                return bulutYanit;
+                return $"[{_ayar.Saglayici} — {_ayar.Model}]\n\n{bulutYanit}";
         }
 
         return YerelCozumOnerisiUret(zafiyet, varlikBilgisi);
@@ -104,7 +136,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             DenetimOlayTipi.YapayZekaSorgusu,
             "Asistan",
             null,
-            $"Güvenlik asistanına soru soruldu ({(BulutApiAktifMi ? "Bulut" : "Yerel")}).");
+            $"Güvenlik asistanına soru soruldu ({_ayar.Saglayici}).");
 
         if (BulutApiAktifMi)
         {
@@ -124,9 +156,9 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             sb.AppendLine("</envanter_ozeti>");
             sb.AppendLine($"<kullanici_sorusu>{temizSoru}</kullanici_sorusu>");
 
-            var bulutYanit = await GeminiApiCagirAsync(sistemTalimati, sb.ToString());
+            var bulutYanit = await LlmCagirAsync(sistemTalimati, sb.ToString());
             if (!string.IsNullOrWhiteSpace(bulutYanit))
-                return bulutYanit;
+                return $"[{_ayar.Saglayici} — {_ayar.Model}]\n\n{bulutYanit}";
         }
 
         return YerelAsistanYanitiUret(temizSoru, ozet, acikZafiyetler);
@@ -136,41 +168,86 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         string baslik,
         string aciklama)
     {
-        string birlesik = $"{baslik} {aciklama}".ToLowerInvariant();
+        var (kategori, _, cvss, gerekce) = MlNetZafiyetSiniflandirici.Ornek.TahminEt(baslik, aciklama);
+        return Task.FromResult((kategori, cvss, gerekce));
+    }
 
-        if (birlesik.Contains("rce") || birlesik.Contains("uzaktan kod") || birlesik.Contains("bellek taşması") || birlesik.Contains("openssh"))
-            return Task.FromResult((ZafiyetKategorisi.IsletimSistemi, 9.6, "Uzaktan kod çalıştırma / bellek taşması belirtileri tespit edildi (Kritik öncelik)."));
+    private async Task<string?> LlmCagirAsync(string sistemTalimati, string kullaniciIcerigi)
+    {
+        return _ayar.Saglayici.ToLowerInvariant() switch
+        {
+            "gemini" => await GeminiApiCagirAsync(sistemTalimati, kullaniciIcerigi),
+            "groq" => await OpenAiUyumluApiCagirAsync("https://api.groq.com/openai/v1/chat/completions", _ayar.ApiKey, sistemTalimati, kullaniciIcerigi),
+            "openrouter" => await OpenAiUyumluApiCagirAsync("https://openrouter.ai/api/v1/chat/completions", _ayar.ApiKey, sistemTalimati, kullaniciIcerigi, openRouter: true),
+            "ollama" => await OpenAiUyumluApiCagirAsync("http://localhost:11434/v1/chat/completions", null, sistemTalimati, kullaniciIcerigi),
+            _ => null
+        };
+    }
 
-        if (birlesik.Contains("sql") || birlesik.Contains("xss") || birlesik.Contains("csrf") || birlesik.Contains("web"))
-            return Task.FromResult((ZafiyetKategorisi.WebUygulama, 8.2, "Web uygulaması enjeksiyon/istemci güvenliği kalıbı tespit edildi (Yüksek öncelik)."));
+    private async Task<string?> OpenAiUyumluApiCagirAsync(
+        string endpointUrl,
+        string? apiKey,
+        string sistemTalimati,
+        string kullaniciIcerigi,
+        bool openRouter = false)
+    {
+        try
+        {
+            var payload = new
+            {
+                model = _ayar.Model,
+                temperature = 0.2,
+                messages = new object[]
+                {
+                    new { role = "system", content = sistemTalimati },
+                    new { role = "user", content = kullaniciIcerigi }
+                }
+            };
 
-        if (birlesik.Contains("vpn") || birlesik.Contains("firewall") || birlesik.Contains("firmware") || birlesik.Contains("port"))
-            return Task.FromResult((ZafiyetKategorisi.Ag, 8.8, "Ağ/çevre güvenlik cihazı veya açık port riski tespit edildi."));
+            string json = JsonSerializer.Serialize(payload);
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
 
-        if (birlesik.Contains("yetki") || birlesik.Contains("parola") || birlesik.Contains("mfa") || birlesik.Contains("oauth") || birlesik.Contains("oturum"))
-            return Task.FromResult((ZafiyetKategorisi.KimlikDogrulama, 8.0, "Kimlik doğrulama veya yetkilendirme zafiyeti kalıbı belirlendi."));
+            if (!string.IsNullOrWhiteSpace(apiKey))
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
-        if (birlesik.Contains("veritaban") || birlesik.Contains("postgres") || birlesik.Contains("mssql") || birlesik.Contains("mysql") || birlesik.Contains("tde"))
-            return Task.FromResult((ZafiyetKategorisi.Veritabani, 7.5, "Veritabanı güvenliği / şifreleme yapılandırması riski belirlendi."));
+            if (openRouter)
+                request.Headers.Add("X-Title", "SiberVarlikZafiyetYonetim");
 
-        if (birlesik.Contains("tls") || birlesik.Contains("ssl") || birlesik.Contains("şifre") || birlesik.Contains("sertifika"))
-            return Task.FromResult((ZafiyetKategorisi.Kriptografi, 6.2, "Zayıf kriptografi veya protokol sürümü riski belirlendi."));
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+                return null;
 
-        if (birlesik.Contains("yapılandırma") || birlesik.Contains("varsayılan") || birlesik.Contains("izni"))
-            return Task.FromResult((ZafiyetKategorisi.Yapilandirma, 5.4, "Güvenlik yapılandırma eksikliği tespit edildi."));
+            string body = await response.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(body);
 
-        return Task.FromResult((ZafiyetKategorisi.Diger, 6.5, "Genel zafiyet profili; detaylı CVSS değerlendirmesi önerilir."));
+            if (doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
+            {
+                return choices[0]
+                    .GetProperty("message")
+                    .GetProperty("content")
+                    .GetString();
+            }
+        }
+        catch
+        {
+            // Ağ hatası veya erişim sorununda anahtar sızdırılmadan ML.NET motoruna düşülür.
+        }
+
+        return null;
     }
 
     private async Task<string?> GeminiApiCagirAsync(string sistemTalimati, string kullaniciIcerigi)
     {
-        if (string.IsNullOrWhiteSpace(_apiKey))
+        if (string.IsNullOrWhiteSpace(_ayar.ApiKey))
             return null;
 
         try
         {
             // Güvenlik: API anahtarı URL query string yerine x-goog-api-key HTTP başlığında gönderilir.
-            string url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(_model)}:generateContent";
+            string url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(_ayar.Model)}:generateContent";
 
             var payload = new
             {
@@ -193,7 +270,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             };
-            request.Headers.Add("x-goog-api-key", _apiKey);
+            request.Headers.Add("x-goog-api-key", _ayar.ApiKey);
 
             using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
@@ -214,7 +291,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         }
         catch
         {
-            // Ağ hatası veya API erişim sorununda anahtar sızdırılmadan yerel analiz moduna düşülür.
+            // Ağ hatası veya API erişim sorununda anahtar sızdırılmadan yerel ML.NET motoruna düşülür.
         }
 
         return null;
@@ -231,6 +308,8 @@ public class YapayZekaAsistanService : IYapayZekaServisi
 
     private static string YerelCozumOnerisiUret(Zafiyet zafiyet, string varlikBilgisi)
     {
+        var (mlKat, mlGuven, mlCvss, _) = MlNetZafiyetSiniflandirici.Ornek.TahminEt(zafiyet.Baslik, zafiyet.Aciklama);
+
         string sla = zafiyet.HesaplananSeviye switch
         {
             KritiklikSeviyesi.Kritik => "24 Saat (Acil Müdahale)",
@@ -243,7 +322,8 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             ? $"SLA AŞILDI! (Hedef: {zafiyet.HedefCozumTarihi:dd.MM.yyyy})"
             : $"SLA İçinde (Hedef: {zafiyet.HedefCozumTarihi:dd.MM.yyyy})";
 
-        string teknikTavsiye = zafiyet.Kategori switch
+        var etkinKategori = zafiyet.Kategori == ZafiyetKategorisi.Diger ? mlKat : zafiyet.Kategori;
+        string teknikTavsiye = etkinKategori switch
         {
             ZafiyetKategorisi.WebUygulama => "Parametrik sorgu/ORM kullanımını zorunlu kılın, girdi doğrulama ve çıktı kodlaması uygulayın, WAF kurallarını güncelleyin.",
             ZafiyetKategorisi.IsletimSistemi => "İlgili paket/çekirdek için üretici güvenlik yamasını derhal uygulayın, gereksiz servis portlarını kapatın ve anahtar tabanlı SSH'a geçin.",
@@ -255,12 +335,13 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         };
 
         return $"""
-            [Yerel Akıllı Analiz Motoru — {zafiyet.CveKodu}]
+            [Yerleşik ML.NET + Akıllı Analiz Motoru — {zafiyet.CveKodu}]
 
-            1) Risk Özeti ve Öncelik
-            • Zafiyet: {zafiyet.Baslik} ({zafiyet.Kategori})
+            1) Risk Özeti ve ML.NET Sınıflandırma
+            • Zafiyet: {zafiyet.Baslik} ({etkinKategori})
+            • ML.NET Model Tahmini: {mlKat} (%{mlGuven:0.0} güven) · Tahmini CVSS: {mlCvss:0.0}
+            • Kayıtlı CVSS Skoru: {zafiyet.CvssSkoru:0.0} ({zafiyet.HesaplananSeviye})
             • Etkilenen Varlık: {varlikBilgisi}
-            • CVSS Skoru: {zafiyet.CvssSkoru:0.0} ({zafiyet.HesaplananSeviye})
             • SLA Durumu: {slaDurumu} — Önerilen SLA: {sla}
 
             2) Acil İyileştirme (Remediation) Adımları
@@ -284,11 +365,11 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         var enKritikZafiyet = acikZafiyetler.OrderByDescending(z => z.CvssSkoru).FirstOrDefault();
 
         var sb = new StringBuilder();
-        sb.AppendLine("[Yerel Güvenlik Asistanı Yanıtı]");
+        sb.AppendLine("[Yerleşik ML.NET & Güvenlik Asistanı Yanıtı]");
         sb.AppendLine($"Sorunuz: \"{soru}\"");
         sb.AppendLine();
-        sb.AppendLine($"• Genel Durum: {ozet.ToplamVarlikSayisi} siber varlık üzerinde {ozet.AcikZafiyetSayisi} açık zafiyet var (Kritik: {ozet.KritikAcikZafiyetSayisi}, SLA İhlali: {ozet.SlaIhlalSayisi}, Çözüm Oranı: %{ozet.CozumOraniYuzde:0.0}).");
-        sb.AppendLine($"• Aktif Risk Modeli: {ozet.AktifRiskStratejisi}");
+        sb.AppendLine($"• Genel Durum: {ozet.ToplamVarlikSayisi} siber varlık üzerinde {ozet.AcikZafiyetSayisi} açık zafiyet bulunuyor (Kritik: {ozet.KritikAcikZafiyetSayisi}, SLA İhlali: {ozet.SlaIhlalSayisi}, Çözüm Oranı: %{ozet.CozumOraniYuzde:0.0}).");
+        sb.AppendLine($"• Aktif Risk Stratejisi: {ozet.AktifRiskStratejisi}");
 
         if (enRiskli != null)
         {
@@ -300,7 +381,8 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             sb.AppendLine($"• Acil SLA İhlalleri ({slaAsilanlar.Count} kayıt):");
             foreach (var z in slaAsilanlar.Take(4))
             {
-                sb.AppendLine($"   - {z.CveKodu} ({z.CvssSkoru:0.0}): {z.Baslik} — Hedef tarih {z.HedefCozumTarihi:dd.MM.yyyy} aşıldı.");
+                var (mlKat, guven, _, _) = MlNetZafiyetSiniflandirici.Ornek.TahminEt(z.Baslik, z.Aciklama);
+                sb.AppendLine($"   - {z.CveKodu} (CVSS {z.CvssSkoru:0.0} · ML.NET: {mlKat} %{guven:0.0}): {z.Baslik} — Hedef {z.HedefCozumTarihi:dd.MM.yyyy} aşıldı.");
             }
         }
         else if (enKritikZafiyet != null)
@@ -312,6 +394,8 @@ public class YapayZekaAsistanService : IYapayZekaServisi
             sb.AppendLine("• Tüm kayıtlı zafiyetler kapatılmış durumda.");
         }
 
+        sb.AppendLine();
+        sb.AppendLine("İpucu: Üretken sohbet modeli eklemek isterseniz 'Ayarlar ve Denetim' sayfasından ücretsiz Groq, OpenRouter, Google Gemini veya yerel Ollama seçebilirsiniz.");
         return sb.ToString();
     }
 }

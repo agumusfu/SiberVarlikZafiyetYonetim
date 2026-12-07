@@ -41,8 +41,8 @@
 | Geliştirme Ortamı & Dil | Visual Studio 2026 & C# (.NET 10.0) |
 | Masaüstü Arayüz | Windows Forms + **DevExpress WinForms (26.1.7)** (`AccordionControl`, `NavigationFrame`, `GridControl`, `ChartControl`, `PrintableComponentLink`, `ToggleSwitch`, `XtraMessageBox`) |
 | Veritabanı & ORM | **SQLite** + **Entity Framework Core 10** (`AppDbContextFactory`, Code-First / TPH Kalıtım, Otomatik Şema Yükseltme) |
-| Yapay Zeka | **Google Gemini REST API** (`HttpClient` + `x-goog-api-key` başlığı) + Yerel Akıllı Analiz Motoru |
-| Test & Güvenlik | **xUnit** (44 birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header) |
+| Yapay Zeka | **ML.NET (`Microsoft.ML` 6.0)** yerleşik sınıflandırma & CVSS tahmini + **Groq / OpenRouter / Google Gemini / Ollama** çoklu sağlayıcı |
+| Test & Güvenlik | **xUnit** (46 birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header, ML.NET) |
 | Sürüm Kontrolü | Git & GitHub |
 
 ## 4. Katmanlı Mimari ve OOP İlkeleri
@@ -78,12 +78,11 @@ dotnet restore
 dotnet run --project src/SiberVarlik.UI/SiberVarlik.UI.csproj
 ```
 
-### Otomatik Testleri Çalıştırma (44 Test)
+### Otomatik Testleri Çalıştırma (46 Test)
 ```powershell
 dotnet test SiberVarlikZafiyetYonetim.sln
 ```
 
-### Yapay Zeka API Anahtarı (Güvenli Kullanım)
-Repoda hiçbir API anahtarı veya bağlantı dizesi bulunmaz. Bulut Gemini API'yi etkinleştirmek için:
-1. Uygulama içinde **Ayarlar & Denetim** sayfasından anahtarınızı kaydedin (yalnızca `%LocalAppData%\SiberVarlikZafiyetYonetim\appsettings.local.json` içine yazılır), **veya**
-2. `$env:GEMINI_API_KEY="YOUR_API_KEY"` ortam değişkenini tanımlayın.
+### Yapay Zeka Yapılandırması (Sıfır Kurulum + Ücretsiz Bulut/Yerel Seçenekler)
+- **İlk Açılış (Sıfır Ayar):** Yerleşik **ML.NET** modeli (`SdcaMaximumEntropy` + `Sdca`) hiçbir API anahtarı gerektirmeden hemen çalışır.
+- **Ücretsiz Bulut / Yerel LLM Eklemek İçin:** Uygulama içindeki **Ayarlar ve Denetim** sayfasından **Groq**, **OpenRouter**, **Google Gemini** veya anahtarsız **Ollama** seçip kaydedebilir ve **Bağlantıyı Test Et** ile doğrulayabilirsiniz (anahtarlar yalnızca `%LocalAppData%\SiberVarlikZafiyetYonetim\appsettings.local.json` içine yazılır, repoya asla yüklenmez).

@@ -23,8 +23,8 @@ Kurumların dijital altyapıları genişledikçe sunucular, ağ cihazları, web 
 - **Geliştirme Ortamı ve Dil:** Visual Studio 2026, C# ve .NET 10.0 (`net10.0-windows`)
 - **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`AccordionControl`, `NavigationFrame`, `GridControl`, `GridView`, `ChartControl`, `PrintableComponentLink`, `ToggleSwitch`, `LookUpEdit`, `SpinEdit`, `XtraMessageBox`, WXI Açık/Koyu tema)
 - **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`AppDbContextFactory`, Code-First TPH Kalıtım, SQLite Online Backup API)
-- **Yapay Zeka Entegrasyonu:** Google Gemini REST API (`HttpClient`, `x-goog-api-key` başlığı, prompt sınırlandırma) + çevrimdışı yerel akıllı analiz motoru
-- **Test ve Güvenlik Doğrulaması:** xUnit (44 adet birim, entegrasyon ve güvenlik testi)
+- **Yapay Zeka Entegrasyonu:** Yerleşik **ML.NET (`Microsoft.ML` 6.0)** metin sınıflandırma ve CVSS tahmin modeli (sıfır kurulum) + **Groq / OpenRouter / Google Gemini / Ollama** çoklu LLM sağlayıcı desteği (`Authorization: Bearer` ve `x-goog-api-key` güvenli başlıkları)
+- **Test ve Güvenlik Doğrulaması:** xUnit (46 adet birim, entegrasyon ve güvenlik testi)
 - **Sürüm Kontrolü:** Git & GitHub
 
 ---
