@@ -183,6 +183,9 @@ public class ServiceIntegrationTests
             Assert.True(ozet.ToplamVarlikSayisi >= 6);
             Assert.True(ozet.ToplamZafiyetSayisi >= 6);
             Assert.NotEmpty(denetim.SonKayitlariGetir());
+
+            var sorumluService = new SorumluService(factory, denetim);
+            Assert.DoesNotContain(sorumluService.TumSorumlulariGetir(), s => s.AdSoyad.Contains("Abdullah", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

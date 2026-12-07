@@ -29,8 +29,8 @@ public static class DatabaseSeeder
         {
             new()
             {
-                AdSoyad = "Abdullah Gümüş",
-                Eposta = "abdullah.gumus@kurum.edu.tr",
+                AdSoyad = "Emre Yılmaz",
+                Eposta = "emre.yilmaz@kurum.edu.tr",
                 Departman = "Siber Güvenlik Operasyon Merkezi (SOC)",
                 Unvan = "Kıdemli Güvenlik Mühendisi",
                 AktifMi = true
@@ -293,6 +293,9 @@ public static class DatabaseSeeder
                     "OlusturmaTarihi" TEXT NOT NULL,
                     "GuncellemeTarihi" TEXT NULL
                 );
+                UPDATE "Sorumlular"
+                SET "AdSoyad" = 'Emre Yılmaz', "Eposta" = 'emre.yilmaz@kurum.edu.tr'
+                WHERE lower("Eposta") = 'abdullah.gumus@kurum.edu.tr';
                 """;
             cmd.ExecuteNonQuery();
         }
