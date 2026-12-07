@@ -4,6 +4,7 @@ using DevExpress.XtraEditors.Controls;
 using SiberVarlik.Core.Entities;
 using SiberVarlik.Core.Enums;
 using SiberVarlik.Core.Exceptions;
+using SiberVarlik.UI.Helpers;
 
 namespace SiberVarlik.UI.Forms;
 
@@ -34,6 +35,7 @@ public class VarlikEditForm : XtraForm
     {
         _mevcutVarlik = mevcutVarlik;
         Text = mevcutVarlik == null ? "Yeni Siber Varlık Ekle" : "Siber Varlık Düzenle";
+        Icon = LogoUretici.UygulamaIkonuOlustur();
         Size = new Size(580, 520);
         MinimumSize = new Size(540, 490);
         StartPosition = FormStartPosition.CenterParent;
@@ -47,8 +49,11 @@ public class VarlikEditForm : XtraForm
 
     private static LabelControl Etiket(string metin)
     {
-        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        int yukseklik = TextRenderer.MeasureText("AyĞİŞÖÜçğ", WindowsFormsSettings.DefaultFont).Height + 8;
+        var l = new LabelControl { Text = metin, MinimumSize = new Size(0, yukseklik), Margin = new Padding(0, 4, 12, 8) };
+        l.Appearance.Options.UseTextOptions = true;
         l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        l.Appearance.TextOptions.VAlignment = VertAlignment.Center;
         return l;
     }
 

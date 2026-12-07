@@ -5,6 +5,7 @@ using SiberVarlik.Core.Entities;
 using SiberVarlik.Core.Enums;
 using SiberVarlik.Core.Exceptions;
 using SiberVarlik.Core.Interfaces;
+using SiberVarlik.UI.Helpers;
 
 namespace SiberVarlik.UI.Forms;
 
@@ -41,6 +42,7 @@ public class ZafiyetEditForm : XtraForm
         _yapayZekaServisi = yapayZekaServisi;
 
         Text = mevcutZafiyet == null ? "Yeni Zafiyet Kaydı Ekle" : "Zafiyet Kaydını Düzenle";
+        Icon = LogoUretici.UygulamaIkonuOlustur();
         Size = new Size(640, 640);
         MinimumSize = new Size(600, 600);
         StartPosition = FormStartPosition.CenterParent;
@@ -54,8 +56,11 @@ public class ZafiyetEditForm : XtraForm
 
     private static LabelControl Etiket(string metin)
     {
-        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        int yukseklik = TextRenderer.MeasureText("AyĞİŞÖÜçğ", WindowsFormsSettings.DefaultFont).Height + 8;
+        var l = new LabelControl { Text = metin, MinimumSize = new Size(0, yukseklik), Margin = new Padding(0, 4, 12, 8) };
+        l.Appearance.Options.UseTextOptions = true;
         l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        l.Appearance.TextOptions.VAlignment = VertAlignment.Center;
         return l;
     }
 

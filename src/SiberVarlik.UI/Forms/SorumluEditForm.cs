@@ -2,6 +2,7 @@ using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using SiberVarlik.Core.Entities;
 using SiberVarlik.Core.Exceptions;
+using SiberVarlik.UI.Helpers;
 
 namespace SiberVarlik.UI.Forms;
 
@@ -21,6 +22,7 @@ public class SorumluEditForm : XtraForm
     {
         _mevcut = mevcut;
         Text = mevcut == null ? "Yeni Güvenlik Sorumlusu Ekle" : "Güvenlik Sorumlusunu Düzenle";
+        Icon = LogoUretici.UygulamaIkonuOlustur();
         Size = new Size(530, 355);
         MinimumSize = new Size(500, 340);
         StartPosition = FormStartPosition.CenterParent;
@@ -34,8 +36,11 @@ public class SorumluEditForm : XtraForm
 
     private static LabelControl Etiket(string metin)
     {
-        var l = new LabelControl { Text = metin, Margin = new Padding(0, 6, 12, 8) };
+        int yukseklik = TextRenderer.MeasureText("AyĞİŞÖÜçğ", WindowsFormsSettings.DefaultFont).Height + 8;
+        var l = new LabelControl { Text = metin, MinimumSize = new Size(0, yukseklik), Margin = new Padding(0, 4, 12, 8) };
+        l.Appearance.Options.UseTextOptions = true;
         l.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+        l.Appearance.TextOptions.VAlignment = VertAlignment.Center;
         return l;
     }
 

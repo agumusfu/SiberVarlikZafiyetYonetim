@@ -12,9 +12,11 @@ internal static class Program
     [STAThread]
     static void Main()
     {
+        WindowsFormsSettings.SetPerMonitorDpiAware();
         ApplicationConfiguration.Initialize();
 
-        // Modern Windows 11 / Fluent tarzı DevExpress WXI teması
+        // Modern Windows 11 / Fluent tarzı DevExpress WXI teması ve tutarlı varsayılan yazı tipi
+        WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
         UserLookAndFeel.Default.SetSkinStyle("WXI");
 
         // Global istisna yakalayıcıları: beklenmeyen hatalarda uygulamanın çökmesini önler
