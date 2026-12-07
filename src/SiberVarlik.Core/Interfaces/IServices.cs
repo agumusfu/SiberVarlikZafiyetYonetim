@@ -50,9 +50,11 @@ public interface IYapayZekaServisi
 {
     bool BulutApiAktifMi { get; }
     string AktifSaglayici { get; }
+    string AktifModel { get; }
     string AktifModAdi { get; }
     void YapilandirmayiYenile();
     Task<(bool Basarili, string Mesaj)> BaglantiyiTestEtAsync();
+    Task<List<string>> YerelOllamaModelleriniGetirAsync();
     Task<string> ZafiyetCozumOnerisiUretAsync(Zafiyet zafiyet);
     Task<string> GuvenlikAsistaniSorAsync(string kullaniciSorusu, DashboardOzetDto ozet, List<Zafiyet> acikZafiyetler);
     Task<(ZafiyetKategorisi Kategori, double TahminiCvss, string Gerekce)> ZafiyetOtomatikAnalizEtAsync(string baslik, string aciklama);

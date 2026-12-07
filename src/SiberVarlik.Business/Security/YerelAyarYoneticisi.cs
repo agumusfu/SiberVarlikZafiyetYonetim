@@ -43,11 +43,46 @@ public static class YerelAyarYoneticisi
         "openrouter" => VarsayilanOpenRouterModel,
         "ollama" => VarsayilanOllamaModel,
         "gemini" => VarsayilanGeminiModel,
-        _ => VarsayilanGroqModel
+        _ => "ML.NET (Yerleşik)"
+    };
+
+    public static IReadOnlyList<string> HazirModelleriGetir(string saglayici) => saglayici.ToLowerInvariant() switch
+    {
+        "groq" => new[]
+        {
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+            "qwen/qwen3-32b",
+            "deepseek-r1-distill-llama-70b"
+        },
+        "openrouter" => new[]
+        {
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "google/gemma-3-27b-it:free",
+            "qwen/qwen3-32b:free",
+            "deepseek/deepseek-r1:free"
+        },
+        "gemini" => new[]
+        {
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
+            "gemini-2.0-flash"
+        },
+        "ollama" => new[]
+        {
+            "llama3.2",
+            "qwen2.5:7b",
+            "mistral",
+            "gemma3:4b"
+        },
+        _ => new[] { "ML.NET (Yerleşik)" }
     };
 
     public static string ModelAdiniDogrula(string? model, string saglayici = "Gemini")
     {
+        if (saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase))
+            return "ML.NET (Yerleşik)";
+
         if (string.IsNullOrWhiteSpace(model))
             return VarsayilanModelGetir(saglayici);
 

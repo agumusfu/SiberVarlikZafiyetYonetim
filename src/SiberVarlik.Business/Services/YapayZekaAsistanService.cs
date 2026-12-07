@@ -47,6 +47,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
     }
 
     public string AktifSaglayici => _ayar.Saglayici;
+    public string AktifModel => _ayar.Model;
 
     public bool BulutApiAktifMi =>
         (_ayar.Saglayici.Equals("Ollama", StringComparison.OrdinalIgnoreCase)) ||
@@ -64,6 +65,34 @@ public class YapayZekaAsistanService : IYapayZekaServisi
     public void YapilandirmayiYenile()
     {
         _ayar = YerelAyarYoneticisi.YapayZekaAyarlariniOku();
+    }
+
+    public async Task<List<string>> YerelOllamaModelleriniGetirAsync()
+    {
+        var sonuc = new List<string>();
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            using var resp = await _httpClient.GetAsync("http://localhost:11434/api/tags", cts.Token);
+            if (!resp.IsSuccessStatusCode)
+                return sonuc;
+
+            string body = await resp.Content.ReadAsStringAsync(cts.Token);
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("models", out var models))
+            {
+                foreach (var m in models.EnumerateArray())
+                {
+                    if (m.TryGetProperty("name", out var n) && !string.IsNullOrWhiteSpace(n.GetString()))
+                        sonuc.Add(n.GetString()!.Trim());
+                }
+            }
+        }
+        catch
+        {
+            // Ollama çalışmıyorsa boş liste döner
+        }
+        return sonuc;
     }
 
     public async Task<(bool Basarili, string Mesaj)> BaglantiyiTestEtAsync()
