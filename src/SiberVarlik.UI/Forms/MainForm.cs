@@ -170,21 +170,25 @@ public class MainForm : XtraForm
             AllowItemSelection = true
         };
 
-        // Sol Üst Marka ve Logo Alanı (Plain Panel -> WXI gizli iç padding kırpması yok)
+        // Sol Üst Marka ve Logo Alanı (AutoSize -> Alt başlık hiçbir DPI'da kırpılmaz)
         var markaPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 90,
-            Padding = new Padding(14, 14, 12, 10)
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(0, 96),
+            Padding = new Padding(14, 14, 12, 14)
         };
 
         var markaDuzen = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 2
         };
-        markaDuzen.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 52));
+        markaDuzen.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         markaDuzen.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         markaDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         markaDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -194,10 +198,13 @@ public class MainForm : XtraForm
             Image = LogoUretici.LogoBitmapOlustur(44),
             Size = new Size(44, 44),
             SizeMode = PictureBoxSizeMode.Zoom,
-            Margin = new Padding(0, 4, 8, 0)
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 2, 12, 2)
         };
 
         var lblMarka = EtiketOlustur("SİBER VARLIK", new Font("Segoe UI Semibold", 11.5f));
+        lblMarka.Margin = new Padding(0, 0, 0, 0);
+
         var lblAltMarka = EtiketOlustur("Zafiyet ve Risk Yönetimi", new Font("Segoe UI", 8.5f), Color.Gray);
         lblAltMarka.Margin = new Padding(0, 2, 0, 0);
 
