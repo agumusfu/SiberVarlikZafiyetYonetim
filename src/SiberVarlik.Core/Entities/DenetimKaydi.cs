@@ -12,5 +12,5 @@ public class DenetimKaydi : BaseEntity
     public string HedefVarlik { get; set; } = string.Empty;
     public int? HedefId { get; set; }
     public string Aciklama { get; set; } = string.Empty;
-    public string Kullanici { get; set; } = Environment.UserName;
+    public string Kullanici { get; set; } = "admin";
 }

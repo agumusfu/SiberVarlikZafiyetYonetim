@@ -25,7 +25,7 @@ public class DenetimService : IDenetimService
             HedefVarlik = hedefVarlik,
             HedefId = hedefId,
             Aciklama = aciklama.Length > 1000 ? aciklama[..1000] : aciklama,
-            Kullanici = Environment.UserName
+            Kullanici = "admin"
         });
         context.SaveChanges();
     }

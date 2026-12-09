@@ -259,7 +259,7 @@ public static class DatabaseSeeder
             OlayTipi = DenetimOlayTipi.Olusturma,
             HedefVarlik = "Sistem",
             Aciklama = "Başlangıç veritabanı oluşturuldu ve örnek siber güvenlik envanteri yüklendi.",
-            Kullanici = Environment.UserName
+            Kullanici = "admin"
         });
 
         context.SaveChanges();
@@ -296,6 +296,9 @@ public static class DatabaseSeeder
                 UPDATE "Sorumlular"
                 SET "AdSoyad" = 'Emre Yılmaz', "Eposta" = 'emre.yilmaz@kurum.edu.tr'
                 WHERE lower("Eposta") = 'abdullah.gumus@kurum.edu.tr';
+                UPDATE "DenetimKayitlari"
+                SET "Kullanici" = 'admin'
+                WHERE "Kullanici" <> 'admin';
                 """;
             cmd.ExecuteNonQuery();
         }
