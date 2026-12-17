@@ -59,3 +59,20 @@ public interface IYapayZekaServisi
     Task<string> GuvenlikAsistaniSorAsync(string kullaniciSorusu, DashboardOzetDto ozet, List<Zafiyet> acikZafiyetler);
     Task<(ZafiyetKategorisi Kategori, double TahminiCvss, string Gerekce)> ZafiyetOtomatikAnalizEtAsync(string baslik, string aciklama);
 }
+
+public interface INvdIstihbaratServisi
+{
+    Task<NvdCveBilgiDto> CveSorgulaAsync(string cveKodu);
+}
+
+public interface IZafiyetIceAktarimServisi
+{
+    IceAktarimSonucDto DosyadanIceAktar(string dosyaYolu, int varsayilanVarlikId);
+    void OrnekJsonSablonOlustur(string dosyaYolu);
+    void OrnekCsvSablonOlustur(string dosyaYolu);
+}
+
+public interface IAgGuvenlikDenetciServisi
+{
+    Task<YuzeyTaramaSonucDto> GuvenlikYuzeyiTaraAsync(int varlikId, int timeoutMs = 900);
+}

@@ -89,6 +89,7 @@ public static class GuvenliDisaAktarimYardimcisi
         sb.AppendLine($"<div class=\"meta\">Oluşturulma: {DateTime.Now:dd.MM.yyyy HH:mm} · Risk Stratejisi: {E(ozet.AktifRiskStratejisi)}</div>");
 
         sb.AppendLine("<div class=\"kpis\">");
+        sb.AppendLine($"<div class=\"kpi\"><div class=\"kpi-label\">Güvenlik Puanı</div><div class=\"kpi-value\">{ozet.GuvenlikDurusSkoru}/100 ({E(ozet.GuvenlikNotu)})</div></div>");
         sb.AppendLine($"<div class=\"kpi\"><div class=\"kpi-label\">Toplam Varlık</div><div class=\"kpi-value\">{ozet.ToplamVarlikSayisi}</div></div>");
         sb.AppendLine($"<div class=\"kpi\"><div class=\"kpi-label\">Açık Zafiyet</div><div class=\"kpi-value\">{ozet.AcikZafiyetSayisi}</div></div>");
         sb.AppendLine($"<div class=\"kpi\"><div class=\"kpi-label\">Kritik Açık</div><div class=\"kpi-value\">{ozet.KritikAcikZafiyetSayisi}</div></div>");

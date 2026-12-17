@@ -56,5 +56,7 @@ public enum DenetimOlayTipi
     DisaAktarma = 5,
     YapayZekaSorgusu = 6,
     Yedekleme = 7,
-    SaglikKontrolu = 8
+    SaglikKontrolu = 8,
+    IceAktarma = 9,
+    NvdSorgusu = 10
 }

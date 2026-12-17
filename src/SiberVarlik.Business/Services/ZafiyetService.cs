@@ -290,6 +290,13 @@ public class ZafiyetService : IZafiyetService
             ? Math.Round(cozulmusSayisi * 100.0 / zafiyetler.Count, 1)
             : 100.0;
 
+        int slaIhlalSayisi = acikZafiyetler.Count(z => z.SlaIhlaliVarMi);
+        var (durusSkoru, durusNotu, durumMetni) = GuvenlikDurusSkoruHesapla(
+            varliklar.Count,
+            seviyeDagilimi,
+            slaIhlalSayisi,
+            cozumOrani);
+
         return new DashboardOzetDto
         {
             ToplamVarlikSayisi = varliklar.Count,
@@ -297,14 +304,45 @@ public class ZafiyetService : IZafiyetService
             AcikZafiyetSayisi = acikZafiyetler.Count,
             CozulmusZafiyetSayisi = cozulmusSayisi,
             KritikAcikZafiyetSayisi = seviyeDagilimi[KritiklikSeviyesi.Kritik],
-            SlaIhlalSayisi = acikZafiyetler.Count(z => z.SlaIhlaliVarMi),
+            SlaIhlalSayisi = slaIhlalSayisi,
             OrtalamaCvss = acikZafiyetler.Count > 0 ? Math.Round(acikZafiyetler.Average(z => z.CvssSkoru), 2) : 0.0,
             CozumOraniYuzde = cozumOrani,
+            GuvenlikDurusSkoru = durusSkoru,
+            GuvenlikNotu = durusNotu,
+            GuvenlikDurumMetni = durumMetni,
             AktifRiskStratejisi = _riskStratejisi.StratejiAdi,
             SeviyeDagilimi = seviyeDagilimi,
             DurumDagilimi = durumDagilimi,
             KategoriDagilimi = kategoriDagilimi,
             EnRiskliVarliklar = riskListesi
+        };
+    }
+
+    public static (int Skor, string Not, string DurumMetni) GuvenlikDurusSkoruHesapla(
+        int varlikSayisi,
+        Dictionary<KritiklikSeviyesi, int> seviyeDagilimi,
+        int slaIhlalSayisi,
+        double cozumOraniYuzde)
+    {
+        double olcek = Math.Max(1.0, varlikSayisi / 4.0);
+        double kesinti = (
+            seviyeDagilimi.GetValueOrDefault(KritiklikSeviyesi.Kritik) * 16.0 +
+            seviyeDagilimi.GetValueOrDefault(KritiklikSeviyesi.Yuksek) * 8.0 +
+            seviyeDagilimi.GetValueOrDefault(KritiklikSeviyesi.Orta) * 3.5 +
+            seviyeDagilimi.GetValueOrDefault(KritiklikSeviyesi.Dusuk) * 1.0 +
+            slaIhlalSayisi * 7.0
+        ) / olcek;
+
+        double bonus = cozumOraniYuzde * 0.08;
+        int skor = (int)Math.Round(Math.Clamp(100.0 - kesinti + bonus, 5.0, 100.0));
+
+        return skor switch
+        {
+            >= 90 => (skor, "A", "Güçlü Güvenlik Duruşu"),
+            >= 75 => (skor, "B", "İyi — Kontrollü Risk"),
+            >= 60 => (skor, "C", "Orta Risk — İyileştirme Gerekli"),
+            >= 40 => (skor, "D", "Yüksek Risk — Acil Yama Planı"),
+            _ => (skor, "F", "Kritik Risk — Acil Müdahale")
         };
     }
 }

@@ -12,6 +12,9 @@ public class DashboardOzetDto
     public int SlaIhlalSayisi { get; set; }
     public double OrtalamaCvss { get; set; }
     public double CozumOraniYuzde { get; set; }
+    public int GuvenlikDurusSkoru { get; set; }
+    public string GuvenlikNotu { get; set; } = "A";
+    public string GuvenlikDurumMetni { get; set; } = "Güvenli";
     public string AktifRiskStratejisi { get; set; } = string.Empty;
     public Dictionary<KritiklikSeviyesi, int> SeviyeDagilimi { get; set; } = new();
     public Dictionary<ZafiyetDurumu, int> DurumDagilimi { get; set; } = new();
