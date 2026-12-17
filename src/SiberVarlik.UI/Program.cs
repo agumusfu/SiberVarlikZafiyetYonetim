@@ -51,6 +51,9 @@ internal static class Program
             var zafiyetService = new ZafiyetService(dbFactory, denetimService);
             var sorumluService = new SorumluService(dbFactory, denetimService);
             var yapayZekaService = new YapayZekaAsistanService(denetimService: denetimService);
+            var nvdService = new NvdCveIstihbaratService(denetimService: denetimService);
+            var iceAktarimService = new ZafiyetIceAktarimServisi(varlikService, zafiyetService, denetimService);
+            var agDenetciService = new AgGuvenlikDenetciService(varlikService, denetimService);
 
             Application.Run(new MainForm(
                 dbFactory,
@@ -58,7 +61,10 @@ internal static class Program
                 zafiyetService,
                 sorumluService,
                 denetimService,
-                yapayZekaService));
+                yapayZekaService,
+                nvdService,
+                iceAktarimService,
+                agDenetciService));
         }
         catch (Exception ex)
         {

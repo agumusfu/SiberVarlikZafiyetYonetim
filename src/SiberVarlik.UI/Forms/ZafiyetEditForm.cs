@@ -15,8 +15,10 @@ public class ZafiyetEditForm : XtraForm
     private readonly List<Core.Entities.SiberVarlik> _varliklar;
     private readonly List<Sorumlu> _sorumlular;
     private readonly IYapayZekaServisi? _yapayZekaServisi;
+    private readonly INvdIstihbaratServisi? _nvdServisi;
 
     private TextEdit _txtCve = null!;
+    private SimpleButton _btnNvdCek = null!;
     private TextEdit _txtBaslik = null!;
     private ComboBoxEdit _cmbKategori = null!;
     private SpinEdit _spnCvss = null!;
@@ -34,17 +36,19 @@ public class ZafiyetEditForm : XtraForm
         List<Core.Entities.SiberVarlik> varliklar,
         List<Sorumlu> sorumlular,
         Zafiyet? mevcutZafiyet = null,
-        IYapayZekaServisi? yapayZekaServisi = null)
+        IYapayZekaServisi? yapayZekaServisi = null,
+        INvdIstihbaratServisi? nvdServisi = null)
     {
         _varliklar = varliklar;
         _sorumlular = sorumlular;
         _mevcutZafiyet = mevcutZafiyet;
         _yapayZekaServisi = yapayZekaServisi;
+        _nvdServisi = nvdServisi;
 
         Text = mevcutZafiyet == null ? "Yeni Zafiyet Kaydı Ekle" : "Zafiyet Kaydını Düzenle";
         Icon = LogoUretici.UygulamaIkonuOlustur();
-        Size = new Size(640, 640);
-        MinimumSize = new Size(600, 600);
+        Size = new Size(680, 670);
+        MinimumSize = new Size(630, 620);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -89,9 +93,28 @@ public class ZafiyetEditForm : XtraForm
             r++;
         }
 
-        _txtCve = new TextEdit();
-        _txtCve.Properties.NullValuePrompt = "Örn: CVE-2026-4410 veya ZAF-2026-001";
-        SatirEkle("CVE / Zafiyet Kodu:", _txtCve);
+        // CVE Kodu + NIST NVD 2.0 Canlı Çekme Butonu
+        var cveSatiri = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 9) };
+        cveSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        cveSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        _txtCve = new TextEdit { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 8, 0) };
+        _txtCve.Properties.NullValuePrompt = "Örn: CVE-2024-6387 veya ZAF-2026-001";
+
+        _btnNvdCek = new SimpleButton
+        {
+            Text = "NIST NVD'den Çek",
+            Width = 155,
+            Height = 30,
+            Visible = _nvdServisi != null
+        };
+        _btnNvdCek.Click += async (_, _) => await NvdCveSorgulaAsync();
+
+        cveSatiri.Controls.Add(_txtCve, 0, 0);
+        cveSatiri.Controls.Add(_btnNvdCek, 1, 0);
+        duzen.Controls.Add(Etiket("CVE / Zafiyet Kodu:"), 0, r);
+        duzen.Controls.Add(cveSatiri, 1, r);
+        r++;
 
         _txtBaslik = new TextEdit();
         SatirEkle("Zafiyet Başlığı:", _txtBaslik);
@@ -132,14 +155,14 @@ public class ZafiyetEditForm : XtraForm
         _lkpSorumlu.Properties.Columns.Add(new LookUpColumnInfo("Unvan", "Ünvan"));
         SatirEkle("Atanan Sorumlu:", _lkpSorumlu);
 
-        _txtAciklama = new MemoEdit { Height = 84 };
+        _txtAciklama = new MemoEdit { Height = 92 };
         SatirEkle("Teknik Açıklama:", _txtAciklama);
 
         var btnAiTahmin = new SimpleButton
         {
             Text = "ML.NET ile Kategori ve CVSS Tahmin Et",
             Height = 32,
-            Width = 280,
+            Width = 290,
             Visible = _yapayZekaServisi != null,
             Margin = new Padding(0, 0, 0, 6)
         };
@@ -155,6 +178,8 @@ public class ZafiyetEditForm : XtraForm
             Margin = new Padding(0, 0, 0, 8),
             Appearance = { ForeColor = Color.Gray, Font = new Font("Segoe UI", 8.5f) }
         };
+        _lblAiTahmin.Appearance.Options.UseFont = true;
+        _lblAiTahmin.Appearance.Options.UseTextOptions = true;
         _lblAiTahmin.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
         duzen.Controls.Add(_lblAiTahmin, 1, r);
         r++;
@@ -166,7 +191,7 @@ public class ZafiyetEditForm : XtraForm
         var altPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 52,
+            Height = 54,
             FlowDirection = FlowDirection.RightToLeft,
             Padding = new Padding(0, 8, 20, 8)
         };
@@ -207,6 +232,36 @@ public class ZafiyetEditForm : XtraForm
         _lkpVarlik.EditValue = _mevcutZafiyet.SiberVarlikId;
         _lkpSorumlu.EditValue = _mevcutZafiyet.SorumluId;
         _txtAciklama.Text = _mevcutZafiyet.Aciklama;
+    }
+
+    private async Task NvdCveSorgulaAsync()
+    {
+        if (_nvdServisi == null) return;
+
+        try
+        {
+            _btnNvdCek.Enabled = false;
+            Cursor = Cursors.WaitCursor;
+            _lblAiTahmin.Text = "NIST NVD 2.0 veritabanından canlı CVE verisi çekiliyor...";
+
+            var bilgi = await _nvdServisi.CveSorgulaAsync(_txtCve.Text);
+            _txtCve.Text = bilgi.CveKodu;
+            _txtBaslik.Text = bilgi.OzetBaslik;
+            _txtAciklama.Text = bilgi.Aciklama;
+            _spnCvss.Value = Convert.ToDecimal(bilgi.CvssSkoru);
+            _cmbKategori.SelectedItem = bilgi.OnerilenKategori;
+            _lblAiTahmin.Text = $"NIST NVD 2.0 verisi dolduruldu · CWE: {bilgi.CweKodu} · Yayın: {bilgi.YayinTarihi:dd.MM.yyyy} · Vektör: {bilgi.CvssVektoru}";
+        }
+        catch (Exception ex)
+        {
+            _lblAiTahmin.Text = string.Empty;
+            XtraMessageBox.Show(ex.Message, "NIST NVD Sorgu Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            _btnNvdCek.Enabled = true;
+            Cursor = Cursors.Default;
+        }
     }
 
     private async Task AiOtomatikAnalizCalistirAsync()
