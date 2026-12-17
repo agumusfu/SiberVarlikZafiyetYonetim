@@ -22,7 +22,7 @@ public class YapayZekaAsistanService : IYapayZekaServisi
 
     private readonly HttpClient _httpClient;
     private readonly IDenetimService? _denetimService;
-    private YapayZekaYapilandirma _ayar = new(YerelAyarYoneticisi.VarsayilanSaglayici, null, YerelAyarYoneticisi.VarsayilanOllamaModel);
+    private YapayZekaYapilandirma _ayar = new(YerelAyarYoneticisi.VarsayilanSaglayici, null, YerelAyarYoneticisi.VarsayilanGeminiModel);
 
     public YapayZekaAsistanService(
         HttpClient? httpClient = null,
@@ -55,11 +55,14 @@ public class YapayZekaAsistanService : IYapayZekaServisi
 
     public string AktifModAdi => _ayar.Saglayici.ToLowerInvariant() switch
     {
-        "groq" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"Groq Bulut LLM ({_ayar.Model}) + ML.NET",
-        "openrouter" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"OpenRouter Ücretsiz LLM ({_ayar.Model}) + ML.NET",
         "gemini" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"Google Gemini ({_ayar.Model}) + ML.NET",
+        "gemini" => $"Google Gemini ({_ayar.Model} · Token bekleniyor, yerleşik ML.NET aktif)",
+        "groq" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"Groq Bulut LLM ({_ayar.Model}) + ML.NET",
+        "groq" => $"Groq ({_ayar.Model} · Token bekleniyor, yerleşik ML.NET aktif)",
+        "openrouter" when !string.IsNullOrWhiteSpace(_ayar.ApiKey) => $"OpenRouter Ücretsiz LLM ({_ayar.Model}) + ML.NET",
+        "openrouter" => $"OpenRouter ({_ayar.Model} · Token bekleniyor, yerleşik ML.NET aktif)",
         "ollama" => $"Ollama Yerel LLM ({_ayar.Model}) + ML.NET",
-        _ => "Yerleşik ML.NET Makine Öğrenmesi + Akıllı Analiz (Ayarlar'dan Groq / OpenRouter / Gemini / Ollama seçilebilir)"
+        _ => "Yerleşik ML.NET Makine Öğrenmesi + Akıllı Analiz"
     };
 
     public void YapilandirmayiYenile()
@@ -100,7 +103,12 @@ public class YapayZekaAsistanService : IYapayZekaServisi
         if (_ayar.Saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase))
         {
             var (_, guven, cvss, _) = MlNetZafiyetSiniflandirici.Ornek.TahminEt("SQL Injection", "Parametrik sorgu eksik");
-            return (true, $"Yerleşik ML.NET modeli aktif ve hazır (Örnek test güveni: %{guven:0.0}, CVSS tahmini: {cvss:0.0}). Bulut LLM için Groq, OpenRouter veya Gemini seçip ücretsiz anahtar girebilirsiniz.");
+            return (true, $"Yerleşik ML.NET modeli aktif ve hazır (Örnek test güveni: %{guven:0.0}, CVSS tahmini: {cvss:0.0}).");
+        }
+
+        if (!_ayar.Saglayici.Equals("Ollama", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(_ayar.ApiKey))
+        {
+            return (false, $"{_ayar.Saglayici} için henüz API tokenı kaydedilmemiş. Google AI Studio (aistudio.google.com/apikey) üzerinden ücretsiz token alıp kaydedebilirsiniz; bu sırada yerleşik ML.NET motoru kesintisiz çalışmaya devam eder.");
         }
 
         string? yanit = await LlmCagirAsync(
