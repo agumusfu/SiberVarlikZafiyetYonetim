@@ -21,10 +21,10 @@ Kurumların dijital altyapıları genişledikçe sunucular, ağ cihazları, web 
 ## 3. Kullanılan Teknolojiler
 
 - **Geliştirme Ortamı ve Dil:** Visual Studio 2026, C# ve .NET 10.0 (`net10.0-windows`)
-- **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`AccordionControl`, `NavigationFrame`, `GridControl`, `GridView`, `ChartControl`, `PrintableComponentLink`, `ToggleSwitch`, `LookUpEdit`, `SpinEdit`, `XtraMessageBox`, WXI Açık/Koyu tema)
-- **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`AppDbContextFactory`, Code-First TPH Kalıtım, SQLite Online Backup API)
-- **Yapay Zeka Entegrasyonu:** Yerleşik **ML.NET (`Microsoft.ML` 6.0)** metin sınıflandırma ve CVSS tahmin modeli (sıfır kurulum) + **Groq / OpenRouter / Google Gemini / Ollama** çoklu LLM sağlayıcı desteği (`Authorization: Bearer` ve `x-goog-api-key` güvenli başlıkları)
-- **Test ve Güvenlik Doğrulaması:** xUnit (46 adet birim, entegrasyon ve güvenlik testi)
+- **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`AccordionControl`, `NavigationFrame`, `GridControl` + Footer Summary, `ChartControl`, `ProgressBarControl`, `PrintableComponentLink`, `ToggleSwitch`, WXI Açık/Koyu tema, vektörel menü ikonları ve özel uygulama logosu)
+- **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`AppDbContextFactory`, Code-First TPH Kalıtım, 5 ilişkisel tablo, SQLite Online Backup API)
+- **Yapay Zeka ve Siber İstihbarat:** Varsayılan **Google Gemini API** (`gemini-2.5-flash`, `x-goog-api-key` güvenli başlığı) + yerleşik **ML.NET (`Microsoft.ML` 6.0)** sınıflandırma/CVSS tahmin modeli + Groq/OpenRouter/Ollama desteği + **Resmi NIST NVD 2.0 Canlı CVE API** + **Paralel TCP Port & Canlı TLS/SSL Sertifika Denetçisi**
+- **Test ve Güvenlik Doğrulaması:** xUnit (55 adet birim, entegrasyon ve güvenlik testi)
 - **Sürüm Kontrolü:** Git & GitHub
 
 ---
@@ -199,7 +199,7 @@ classDiagram
 
 ## 8. Sonuç, GitHub Bağlantısı ve Kaynaklar
 
-Proje; tüm OOP gereksinimlerini, 5 ilişkisel tablolu EF Core SQLite veritabanını, modern DevExpress WinForms arayüzünü, yapay zeka entegrasyonunu ve 44 otomatik fonksiyonel/güvenlik testini eksiksiz karşılayacak şekilde tamamlanmıştır.
+Proje; tüm OOP gereksinimlerini, 5 ilişkisel tablolu EF Core SQLite veritabanını, modern DevExpress WinForms arayüzünü, varsayılan Google Gemini + yerleşik ML.NET yapay zeka entegrasyonunu, canlı NIST NVD 2.0 CVE sorgulamasını, paralel TCP port / TLS sertifika denetçisini, toplu JSON/CSV içe aktarımını ve 55 otomatik fonksiyonel/güvenlik testini eksiksiz karşılayacak şekilde tamamlanmıştır.
 
 - **GitHub Deposu:** https://github.com/agumusfu/SiberVarlikZafiyetYonetim
 - **Yapay Zeka Kullanım Beyanı:** Uygulama içinde Google Gemini API destekli güvenlik asistanı ve zafiyet çözüm önerisi modülü geliştirilmiş; ayrıca yazılım geliştirme, güvenlik testi ve dokümantasyon süreçlerinde yapay zeka kod asistanından yararlanılmıştır.

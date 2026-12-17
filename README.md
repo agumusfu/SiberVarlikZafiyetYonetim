@@ -8,41 +8,36 @@
 
 ## 1. Proje Tanıtımı
 
-**Siber Varlık ve Zafiyet Yönetim Sistemi**, kurumsal bilgi teknolojileri altyapısındaki siber varlıkları (`Sunucu`, `Ağ Cihazı`, `Web Uygulaması`, `Veritabanı`) envanter altına alan, tespit edilen güvenlik zafiyetlerini (CVE/CVSS/Kategori/SLA) takip eden, polimorfik risk çarpanı ve değiştirilebilir risk stratejileri (**Strategy Pattern**) ile önceliklendiren, **DevExpress WinForms** ile tasarlanmış ve **Yapay Zeka (Google Gemini API + Yerel Analiz Motoru)** ile desteklenmiş bir C# masaüstü uygulamasıdır.
+**Siber Varlık ve Zafiyet Yönetim Sistemi**, kurumsal BT altyapısındaki siber varlıkları (`Sunucu`, `Ağ Cihazı`, `Web Uygulaması`, `Veritabanı`) envanter altına alan, **resmi NIST NVD 2.0 API** üzerinden canlı CVE istihbaratı çeken, **paralel çoklu TCP port ve canlı TLS/SSL sertifika denetimi** yapan, tarayıcı raporlarını (JSON/CSV) toplu içe aktaran, **Kurumsal Güvenlik Duruş Puanı (0–100 / A–F)** ve değiştirilebilir risk stratejileri (**Strategy Pattern**) ile önceliklendiren, **DevExpress WinForms** arayüzlü ve **Google Gemini (Varsayılan) + Yerleşik ML.NET** destekli bir C# masaüstü uygulamasıdır.
 
-## 2. Özellikler
+## 2. Öne Çıkan Kurumsal Özellikler
 
-- **Genel Bakış (Dashboard) & Grafikler:**
-  - 5 canlı KPI kartı (Toplam Varlık, Açık Zafiyet, Kritik Açık, SLA İhlali, Çözüm Oranı).
-  - **DevExpress `ChartControl`**: Açık zafiyetlerin kritiklik dağılımı (Doughnut) ve varlık bazlı risk skoru karşılaştırması (Yatay Çubuk Grafik).
-  - Çalışma zamanında değiştirilebilir **Risk Hesaplama Stratejisi** (`SLA Ağırlıklı Kurumsal Risk` / `Standart CVSS × Varlık Çarpanı`).
-- **Siber Varlık Envanteri (CRUD + Sağlık Kontrolü):**
-  - 4 alt varlık tipi için tam CRUD ve tip bazlı filtreleme.
-  - Kayıtlı varlıklar için canlı **Ping + Varsayılan TCP Port Erişilebilirlik Kontrolü**.
-  - Polimorfik teknik özet paneli, Excel (`.xlsx`) dışa aktarma ve DevExpress Baskı Önizleme.
-- **Zafiyet Yönetimi (CVE, CVSS, SLA & Aksiyon Geçmişi):**
-  - Otomatik kritiklik seviyesi, kurumsal SLA hedef tarihi ve SLA ihlal göstergesi.
-  - Her tespit, güncelleme, not ekleme ve kapatma adımında otomatik aksiyon kaydı.
-  - Zafiyet ekleme formunda **Akıllı Kategori & CVSS Önerisi** ve tek tıkla **AI Çözüm Önerisi**.
-- **Güvenlik Ekibi (Sorumlular) Yönetimi:**
-  - Sorumlu personel için tam CRUD ve açık/çözülen zafiyet iş yükü takibi.
-- **Yapay Zeka Güvenlik Asistanı:**
-  - Canlı veritabanı özetini bağlam olarak kullanan doğal dil güvenlik asistanı ve 4 hızlı analiz şablonu.
-  - API anahtarı URL yerine `x-goog-api-key` HTTP başlığında gönderilir; anahtar yoksa yerel analiz motoru devrede kalır.
-- **Raporlama, Yedekleme & Denetim Günlüğü (Audit Log):**
-  - XSS korumalı **Yönetici HTML Raporu**, CSV Formula Injection korumalı **Güvenli CSV**, DevExpress **PDF / Baskı Önizleme**.
-  - SQLite Online Backup API ile canlı veritabanı yedekleme (`.db`).
-  - **Açık / Koyu Tema (WXI / WXI Darkness)** geçişi ve tüm sistem olaylarını kaydeden **Denetim Günlüğü**.
+- **Genel Bakış (Dashboard) & Kurumsal Güvenlik Puanı:**
+  - **0–100 / A–F Kurumsal Güvenlik Duruş Kartı** (`ProgressBarControl`) + 4 canlı KPI kartı.
+  - **DevExpress `ChartControl`**: Açık zafiyet kritiklik dağılımı (Doughnut) ve varlık bazlı risk skoru karşılaştırması (Yatay Çubuk Grafik).
+  - Çalışma zamanında değiştirilebilir **Risk Hesaplama Stratejisi** (`SLA Ağırlıklı Kurumsal Risk` / `Standart CVSS × Varlık Çarpanı`) ve alt toplamlı (Footer Summary) risk tablosu.
+- **Siber Varlık Envanteri & Canlı Güvenlik Yüzeyi Denetçisi:**
+  - 4 somut alt varlık sınıfı (`SunucuVarlik`, `AgCihaziVarlik`, `WebUygulamaVarlik`, `VeritabaniVarlik`) için tam CRUD ve tip filtresi.
+  - **Paralel Çoklu TCP Port & Canlı TLS/SSL Sertifika Denetimi (`SslStream`)**: 12 kritik kurumsal portu ve HTTPS sertifika geçerliliğini/süresini canlı tarar; tespit edilen bulguları tek tıkla **Zafiyet kaydına dönüştürür**.
+- **Zafiyet Yönetimi (NIST NVD 2.0, CVSS, SLA & Toplu İçe Aktarım):**
+  - **NIST NVD 2.0 Canlı CVE Çekme (Anahtarsız):** Standart bir CVE kodu (ör. `CVE-2024-6387`) girildiğinde resmi NIST NVD veritabanından CVSS skoru, vektörü, CWE tabanlı kategori ve açıklamayı otomatik doldurur.
+  - **Toplu Tarama Raporu İçe Aktarma (JSON / CSV):** Güvenlik limitli (maks. 5 MB / 1000 satır), mükerrer korumalı toplu zafiyet aktarımı ve hazır örnek şablon üretici.
+  - Zafiyet eklerken **ML.NET ile Kategori & CVSS Tahmini**, tek tıkla **AI Çözüm Önerisi** ve her adımda otomatik **Aksiyon Geçmişi**.
+- **Yapay Zeka Güvenlik Asistanı (Varsayılan: Google Gemini + ML.NET):**
+  - **Google Gemini (`gemini-2.5-flash`)** varsayılan sağlayıcıdır (`GEMINI_API_KEY` / `GOOGLE_API_KEY` veya Ayarlar ekranı; anahtar `x-goog-api-key` HTTP başlığında gönderilir, asla repoya yazılmaz).
+  - Token girilmemişse yerleşik **ML.NET 6.0 (`SdcaMaximumEntropy` + `Sdca`)** makine öğrenmesi motoru kesintisiz çalışır; ayrıca **Groq**, **OpenRouter** ve anahtarsız **Ollama** (canlı model taramalı) desteklenir.
+- **Güvenlik Ekibi, Raporlama, Yedekleme & Denetim Günlüğü:**
+  - Sorumlu CRUD & iş yükü takibi, XSS korumalı **Yönetici HTML Raporu**, CSV Formula Injection korumalı **Güvenli CSV**, DevExpress **Excel/PDF/Baskı Önizleme**, **SQLite Online Backup**, **Açık/Koyu WXI Tema** ve tüm işlemleri kaydeden **Audit Log**.
 
 ## 3. Kullanılan Teknolojiler
 
 | Katman / Alan | Teknoloji |
 | :--- | :--- |
 | Geliştirme Ortamı & Dil | Visual Studio 2026 & C# (.NET 10.0) |
-| Masaüstü Arayüz | Windows Forms + **DevExpress WinForms (26.1.7)** (`AccordionControl`, `NavigationFrame`, `GridControl`, `ChartControl`, `PrintableComponentLink`, `ToggleSwitch`, `XtraMessageBox`) |
-| Veritabanı & ORM | **SQLite** + **Entity Framework Core 10** (`AppDbContextFactory`, Code-First / TPH Kalıtım, Otomatik Şema Yükseltme) |
-| Yapay Zeka | **ML.NET (`Microsoft.ML` 6.0)** yerleşik sınıflandırma & CVSS tahmini + **Groq / OpenRouter / Google Gemini / Ollama** çoklu sağlayıcı |
-| Test & Güvenlik | **xUnit** (46 birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header, ML.NET) |
+| Masaüstü Arayüz | Windows Forms + **DevExpress WinForms (26.1.7)** (`AccordionControl`, `NavigationFrame`, `GridControl` + Footer Summary, `ChartControl`, `ProgressBarControl`, `PrintableComponentLink`, `ToggleSwitch`, WXI Açık/Koyu Tema, Vektörel İkonlar) |
+| Veritabanı & ORM | **SQLite** + **Entity Framework Core 10** (`AppDbContextFactory`, Code-First / TPH Kalıtım, 5 İlişkisel Tablo, SQLite Online Backup) |
+| Yapay Zeka & İstihbarat | **Google Gemini API** (Varsayılan, `x-goog-api-key`) + **ML.NET (`Microsoft.ML` 6.0)** + Groq / OpenRouter / Ollama + **NIST NVD 2.0 API** |
+| Test & Güvenlik | **xUnit** (**55 adet** birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header, NVD, Bulk Import, Surface Scan) |
 | Sürüm Kontrolü | Git & GitHub |
 
 ## 4. Katmanlı Mimari ve OOP İlkeleri
@@ -50,23 +45,17 @@
 ```text
 SiberVarlikZafiyetYonetim/
 ├── src/
-│   ├── SiberVarlik.Core/       # Soyut sınıflar, 4 alt varlık sınıfı, kapsülleme, Strategy/Repository arayüzleri, istisnalar
+│   ├── SiberVarlik.Core/       # Soyut sınıflar, 4 alt varlık sınıfı, kapsülleme, Strategy/Repository arayüzleri, DTO & istisnalar
 │   ├── SiberVarlik.Data/       # AppDbContext (SQLite + TPH), AppDbContextFactory, GenericRepository<T>, Seeder, Online Backup
-│   ├── SiberVarlik.Business/   # Servisler, Risk Stratejileri, Güvenli CSV/HTML Aktarım, Yerel Ayarlar, Sertleştirilmiş AI Servisi
-│   └── SiberVarlik.UI/         # Modern DevExpress WinForms arayüzü (MainForm, VarlikEditForm, ZafiyetEditForm, SorumluEditForm)
+│   ├── SiberVarlik.Business/   # Servisler, Risk Stratejileri, ML.NET, Gemini/LLM, NIST NVD, Bulk Import, Port/TLS Denetçi
+│   └── SiberVarlik.UI/         # Modern DevExpress WinForms arayüzü, vektörel logo/ikonlar, Yüzey Tarama & CRUD formları
 ├── tests/
-│   └── SiberVarlik.Tests/      # 44 adet xUnit OOP, CRUD entegrasyon ve uygulama güvenliği testi
+│   └── SiberVarlik.Tests/      # 55 adet xUnit OOP, entegrasyon ve uygulama güvenliği testi
 ├── docs/
 │   └── RAPOR_TASLAGI.md        # Dönem projesi yazılı rapor taslağı
-├── appsettings.example.json    # Örnek yapılandırma şablonu (gerçek anahtar içermez)
+├── appsettings.example.json    # Örnek yapılandırma şablonu (gerçek token içermez)
 └── SiberVarlikZafiyetYonetim.sln
 ```
-
-- **Soyutlama & Kalıtım:** `BaseEntity` ve `abstract class SiberVarlik` temel sınıflarından türeyen `SunucuVarlik`, `AgCihaziVarlik`, `WebUygulamaVarlik` ve `VeritabaniVarlik`.
-- **Çok Biçimlilik (Polymorphism):** `RiskCarpaniHesapla()`, `VarsayilanTaramaPortuGetir()` ve `TeknikOzetGetir()` metotları her varlık türünde kendi teknik özelliklerine göre farklı davranır.
-- **Tasarım Deseni (Strategy Pattern):** `IRiskHesaplamaStratejisi` arayüzü ile `StandartCvssRiskStratejisi` ve `SlaAgirlikliKurumsalRiskStratejisi` çalışma zamanında değiştirilebilir.
-- **Kapsülleme (Encapsulation):** Sıkı IPv4/IPv6 doğrulaması, `http/https` URL şema zorunluluğu, CVE/ZAF biçim kontrolü, CVSS (0.0–10.0), port (1–65535) ve e-posta doğrulamaları.
-- **Arayüzler & Generic Yapılar:** `IRepository<T>`, `IAppDbContextFactory`, `IRiskHesaplamaStratejisi`, `IVarlikService`, `IZafiyetService`, `ISorumluService`, `IDenetimService`, `IYapayZekaServisi`, `Dictionary<KritiklikSeviyesi, int>`.
 
 ## 5. Kurulum, Çalıştırma ve Test
 
@@ -78,11 +67,13 @@ dotnet restore
 dotnet run --project src/SiberVarlik.UI/SiberVarlik.UI.csproj
 ```
 
-### Otomatik Testleri Çalıştırma (46 Test)
+### Otomatik Testleri Çalıştırma (55 Test)
 ```powershell
 dotnet test SiberVarlikZafiyetYonetim.sln
 ```
 
-### Yapay Zeka Yapılandırması (Sıfır Kurulum + Ücretsiz Bulut/Yerel Seçenekler)
-- **İlk Açılış (Sıfır Ayar):** Yerleşik **ML.NET** modeli (`SdcaMaximumEntropy` + `Sdca`) hiçbir API anahtarı gerektirmeden hemen çalışır.
-- **Ücretsiz Bulut / Yerel LLM Eklemek İçin:** Uygulama içindeki **Ayarlar ve Denetim** sayfasından **Groq**, **OpenRouter**, **Google Gemini** veya anahtarsız **Ollama** seçip kaydedebilir ve **Bağlantıyı Test Et** ile doğrulayabilirsiniz (anahtarlar yalnızca `%LocalAppData%\SiberVarlikZafiyetYonetim\appsettings.local.json` içine yazılır, repoya asla yüklenmez).
+### Google Gemini Token Yapılandırması (Güvenli Kullanım)
+Güvenlik kuralları gereği repoda hiçbir API anahtarı bulunmaz:
+1. Uygulama içindeki **Ayarlar ve Denetim** sayfasından **Ücretsiz Google Token Al** (`https://aistudio.google.com/apikey`) ile aldığınız tokenı kaydedebilirsiniz (yalnızca `%LocalAppData%\SiberVarlikZafiyetYonetim\appsettings.local.json` içine yazılır), **veya**
+2. Ortam değişkeni tanımlayabilirsiniz: `$env:GEMINI_API_KEY="YOUR_GOOGLE_TOKEN"` (veya `GOOGLE_API_KEY`).
+3. Token tanımlı değilse yerleşik **ML.NET** modeli sıfır ayar ile otomatik çalışır.
