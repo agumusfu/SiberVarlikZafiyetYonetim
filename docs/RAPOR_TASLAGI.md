@@ -23,8 +23,8 @@ Kurumların dijital altyapıları genişledikçe sunucular, ağ cihazları, web 
 - **Geliştirme Ortamı ve Dil:** Visual Studio 2026, C# ve .NET 10.0 (`net10.0-windows`)
 - **Arayüz Bileşenleri:** DevExpress WinForms 26.1.7 (`AccordionControl`, `NavigationFrame`, `GridControl` + Footer Summary, `ChartControl`, `ProgressBarControl`, `PrintableComponentLink`, `ToggleSwitch`, WXI Açık/Koyu tema, vektörel menü ikonları ve özel uygulama logosu)
 - **Veritabanı ve Veri Erişimi:** SQLite + Entity Framework Core 10 (`AppDbContextFactory`, Code-First TPH Kalıtım, 5 ilişkisel tablo, SQLite Online Backup API)
-- **Yapay Zeka ve Siber İstihbarat:** Varsayılan **Google Gemini API** (`gemini-2.5-flash`, `x-goog-api-key` güvenli başlığı) + yerleşik **ML.NET (`Microsoft.ML` 6.0)** sınıflandırma/CVSS tahmin modeli + Groq/OpenRouter/Ollama desteği + **Resmi NIST NVD 2.0 Canlı CVE API** + **Paralel TCP Port & Canlı TLS/SSL Sertifika Denetçisi**
-- **Test ve Güvenlik Doğrulaması:** xUnit (55 adet birim, entegrasyon ve güvenlik testi)
+- **Yapay Zeka ve Siber İstihbarat:** Varsayılan **Google Gemini API** (`gemini-3.5-flash-lite`, `x-goog-api-key` güvenli başlığı, otomatik yedek model geçişi ve canlı model taraması) + yerleşik **ML.NET (`Microsoft.ML` 6.0)** sınıflandırma/CVSS tahmin modeli + Groq/OpenRouter/Ollama desteği + **Resmi NIST NVD 2.0 Canlı CVE API** + **Paralel TCP Port & Canlı TLS/SSL Sertifika Denetçisi**
+- **Test ve Güvenlik Doğrulaması:** xUnit (58 adet birim, entegrasyon ve güvenlik testi)
 - **Sürüm Kontrolü:** Git & GitHub
 
 ---

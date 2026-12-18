@@ -24,10 +24,10 @@
   - **Toplu Tarama Raporu İçe Aktarma (JSON / CSV):** Güvenlik limitli (maks. 5 MB / 1000 satır), mükerrer korumalı toplu zafiyet aktarımı ve hazır örnek şablon üretici.
   - Zafiyet eklerken **ML.NET ile Kategori & CVSS Tahmini**, tek tıkla **AI Çözüm Önerisi** ve her adımda otomatik **Aksiyon Geçmişi**.
 - **Yapay Zeka Güvenlik Asistanı (Varsayılan: Google Gemini + ML.NET):**
-  - **Google Gemini (`gemini-2.5-flash`)** varsayılan sağlayıcıdır (`GEMINI_API_KEY` / `GOOGLE_API_KEY` veya Ayarlar ekranı; anahtar `x-goog-api-key` HTTP başlığında gönderilir, asla repoya yazılmaz).
+  - **Google Gemini (`gemini-3.5-flash-lite`)** varsayılan sağlayıcıdır (`GEMINI_API_KEY` / `GOOGLE_API_KEY` veya Ayarlar ekranı; anahtar `x-goog-api-key` HTTP başlığında gönderilir, asla repoya yazılmaz; emekli modellerde otomatik yedek model geçişi ve canlı Google model taraması bulunur).
   - Token girilmemişse yerleşik **ML.NET 6.0 (`SdcaMaximumEntropy` + `Sdca`)** makine öğrenmesi motoru kesintisiz çalışır; ayrıca **Groq**, **OpenRouter** ve anahtarsız **Ollama** (canlı model taramalı) desteklenir.
 - **Güvenlik Ekibi, Raporlama, Yedekleme & Denetim Günlüğü:**
-  - Sorumlu CRUD & iş yükü takibi, XSS korumalı **Yönetici HTML Raporu**, CSV Formula Injection korumalı **Güvenli CSV**, DevExpress **Excel/PDF/Baskı Önizleme**, **SQLite Online Backup**, **Açık/Koyu WXI Tema** ve tüm işlemleri kaydeden **Audit Log**.
+  - Sorumlu CRUD & iş yükü takibi, XSS korumalı **Yönetici HTML Raporu**, CSV Formula Injection korumalı **Güvenli CSV**, DevExpress **Excel/PDF/Baskı Önizleme**, **SQLite Online Backup & Doğrulamalı Geri Yükleme**, **Açık/Koyu WXI Tema** ve tüm işlemleri kaydeden **Audit Log**.
 
 ## 3. Kullanılan Teknolojiler
 
@@ -37,7 +37,7 @@
 | Masaüstü Arayüz | Windows Forms + **DevExpress WinForms (26.1.7)** (`AccordionControl`, `NavigationFrame`, `GridControl` + Footer Summary, `ChartControl`, `ProgressBarControl`, `PrintableComponentLink`, `ToggleSwitch`, WXI Açık/Koyu Tema, Vektörel İkonlar) |
 | Veritabanı & ORM | **SQLite** + **Entity Framework Core 10** (`AppDbContextFactory`, Code-First / TPH Kalıtım, 5 İlişkisel Tablo, SQLite Online Backup) |
 | Yapay Zeka & İstihbarat | **Google Gemini API** (Varsayılan, `x-goog-api-key`) + **ML.NET (`Microsoft.ML` 6.0)** + Groq / OpenRouter / Ollama + **NIST NVD 2.0 API** |
-| Test & Güvenlik | **xUnit** (**55 adet** birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header, NVD, Bulk Import, Surface Scan) |
+| Test & Güvenlik | **xUnit** (**58 adet** birim, entegrasyon ve güvenlik testi: SQLi, XSS, CSV Injection, URL şema, API header, Gemini 404 fallback, NVD, Bulk Import, Restore, Surface Scan) |
 | Sürüm Kontrolü | Git & GitHub |
 
 ## 4. Katmanlı Mimari ve OOP İlkeleri
@@ -67,7 +67,7 @@ dotnet restore
 dotnet run --project src/SiberVarlik.UI/SiberVarlik.UI.csproj
 ```
 
-### Otomatik Testleri Çalıştırma (55 Test)
+### Otomatik Testleri Çalıştırma (58 Test)
 ```powershell
 dotnet test SiberVarlikZafiyetYonetim.sln
 ```

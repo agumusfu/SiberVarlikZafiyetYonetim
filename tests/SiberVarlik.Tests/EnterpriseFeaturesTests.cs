@@ -18,8 +18,93 @@ public class EnterpriseFeaturesTests
     public void VarsayilanYapayZekaSaglayicisi_GoogleGeminiOlmali()
     {
         Assert.Equal("Gemini", YerelAyarYoneticisi.VarsayilanSaglayici);
-        Assert.Equal("gemini-2.5-flash", YerelAyarYoneticisi.VarsayilanModelGetir("Gemini"));
-        Assert.Contains("gemini-2.5-flash", YerelAyarYoneticisi.HazirModelleriGetir("Gemini"));
+        Assert.Equal("gemini-3.5-flash-lite", YerelAyarYoneticisi.VarsayilanModelGetir("Gemini"));
+        Assert.Contains("gemini-3.5-flash-lite", YerelAyarYoneticisi.HazirModelleriGetir("Gemini"));
+    }
+
+    [Fact]
+    public void GeminiYanitAyristirici_DusunceParcasiniAtlayipAsilYanitiAlmalı()
+    {
+        string thinkingJson = """
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      { "thought": true, "text": "internal reasoning..." },
+                      { "text": "Merhaba! Sistemde 2 açık kritik zafiyet var." }
+                    ]
+                  }
+                }
+              ]
+            }
+            """;
+
+        string? sonuc = YapayZekaAsistanService.GeminiYanitMetniCikar(thinkingJson);
+        Assert.Equal("Merhaba! Sistemde 2 açık kritik zafiyet var.", sonuc);
+    }
+
+    [Fact]
+    public async Task GeminiServisi_EmekliModel404DonerseYedekGuncelModeleOtomatikGecmeli()
+    {
+        int cagriSayisi = 0;
+        var handler = new DinamikYanitHandler(req =>
+        {
+            cagriSayisi++;
+            if (req.RequestUri!.ToString().Contains("gemini-2.5-flash"))
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound)
+                {
+                    Content = new StringContent("""{"error":{"message":"model no longer available"}}""", Encoding.UTF8, "application/json")
+                };
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"candidates":[{"content":{"parts":[{"text":"Bağlantı başarılı."}]}}]}""", Encoding.UTF8, "application/json")
+            };
+        });
+
+        using var client = new HttpClient(handler);
+        var ai = new YapayZekaAsistanService(
+            httpClient: client,
+            explicitProvider: "Gemini",
+            explicitApiKey: "AQ.TEST-KEY-12345",
+            explicitModel: "gemini-2.5-flash");
+
+        var (basarili, mesaj) = await ai.BaglantiyiTestEtAsync();
+
+        Assert.True(basarili);
+        Assert.Equal(2, cagriSayisi);
+        Assert.Equal("gemini-3.5-flash-lite", ai.AktifModel);
+        Assert.Contains("Bağlantı başarılı", mesaj);
+    }
+
+    [Fact]
+    public void VeritabaniGeriYukleme_SahteDosyayiReddetmeliVeGecerliYedegiYuklemeli()
+    {
+        string kaynakDb = Path.Combine(Path.GetTempPath(), $"restore_src_{Guid.NewGuid():N}.db");
+        string yedekDb = Path.Combine(Path.GetTempPath(), $"restore_bak_{Guid.NewGuid():N}.db");
+        string sahteDb = Path.Combine(Path.GetTempPath(), $"restore_fake_{Guid.NewGuid():N}.db");
+
+        try
+        {
+            var factory = new AppDbContextFactory(kaynakDb);
+            DatabaseSeeder.BaslatVeOrnekVeriEkle(factory);
+            SiberVarlik.Data.Backup.VeritabaniYedeklemeYardimcisi.YedekAl(kaynakDb, yedekDb);
+            File.WriteAllText(sahteDb, "Bu bir SQLite dosyasi degildir!");
+
+            Assert.Throws<DogrulamaException>(() =>
+                SiberVarlik.Data.Backup.VeritabaniYedeklemeYardimcisi.YedektenGeriYukle(sahteDb, kaynakDb));
+
+            SiberVarlik.Data.Backup.VeritabaniYedeklemeYardimcisi.YedektenGeriYukle(yedekDb, kaynakDb);
+            Assert.True(new VarlikService(factory, new DenetimService(factory)).TumVarliklariGetir().Count > 0);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string f in new[] { kaynakDb, yedekDb, sahteDb })
+                if (File.Exists(f)) File.Delete(f);
+        }
     }
 
     [Theory]
@@ -197,5 +282,14 @@ public class EnterpriseFeaturesTests
             {
                 Content = new StringContent(_json, Encoding.UTF8, "application/json")
             });
+    }
+
+    private sealed class DinamikYanitHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, HttpResponseMessage> _fn;
+        public DinamikYanitHandler(Func<HttpRequestMessage, HttpResponseMessage> fn) => _fn = fn;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(_fn(request));
     }
 }
