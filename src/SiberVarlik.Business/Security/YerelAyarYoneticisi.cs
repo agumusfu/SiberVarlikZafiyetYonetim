@@ -14,7 +14,7 @@ public record YapayZekaYapilandirma(string Saglayici, string? ApiKey, string Mod
 public static class YerelAyarYoneticisi
 {
     public const string VarsayilanSaglayici = "Gemini";
-    public const string VarsayilanGeminiModel = "gemini-2.5-flash";
+    public const string VarsayilanGeminiModel = "gemini-3.5-flash-lite";
     public const string VarsayilanGroqModel = "llama-3.3-70b-versatile";
     public const string VarsayilanOpenRouterModel = "meta-llama/llama-3.3-70b-instruct:free";
     public const string VarsayilanOllamaModel = "llama3.2";
@@ -23,6 +23,11 @@ public static class YerelAyarYoneticisi
     private static readonly HashSet<string> GecerliSaglayicilar = new(StringComparer.OrdinalIgnoreCase)
     {
         "Gemini", "Groq", "OpenRouter", "Ollama", "Auto"
+    };
+
+    private static readonly HashSet<string> EmekliGeminiModelleri = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"
     };
 
     public static string YerelAyarDosyaYolu
@@ -49,10 +54,12 @@ public static class YerelAyarYoneticisi
     {
         "gemini" => new[]
         {
-            "gemini-2.5-flash",
-            "gemini-2.5-pro",
-            "gemini-2.5-flash-lite",
-            "gemini-2.0-flash"
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash",
+            "gemma-4-31b-it",
+            "gemini-flash-latest"
         },
         "groq" => new[]
         {
@@ -87,6 +94,9 @@ public static class YerelAyarYoneticisi
             return VarsayilanModelGetir(saglayici);
 
         string temiz = model.Trim();
+        if (temiz.StartsWith("models/", StringComparison.OrdinalIgnoreCase))
+            temiz = temiz["models/".Length..];
+
         if (!GecerliModelRegex.IsMatch(temiz) || temiz.Contains("..") || temiz.Contains('?') || temiz.Contains('&'))
             throw new DogrulamaException("Geçersiz yapay zeka model adı. Path traversal veya sorgu karakteri içeremez.");
 
@@ -106,7 +116,6 @@ public static class YerelAyarYoneticisi
 
     public static YapayZekaYapilandirma YapayZekaAyarlariniOku()
     {
-        // Varsayılan öncelik: Google Gemini token ortam değişkenleri (GEMINI_API_KEY / GOOGLE_API_KEY)
         string? geminiEnv = Environment.GetEnvironmentVariable("GEMINI_API_KEY")
             ?? Environment.GetEnvironmentVariable("GOOGLE_API_KEY");
         if (!string.IsNullOrWhiteSpace(geminiEnv))
@@ -151,6 +160,10 @@ public static class YerelAyarYoneticisi
                     string model = !string.IsNullOrWhiteSpace(modelRaw) && GecerliModelRegex.IsMatch(modelRaw.Trim()) && !modelRaw.Contains("..")
                         ? modelRaw.Trim()
                         : VarsayilanModelGetir(provider);
+
+                    // Google tarafından yeni kullanıcılara kapatılan eski Gemini modellerini güncel varsayılana otomatik yükselt
+                    if (provider.Equals("Gemini", StringComparison.OrdinalIgnoreCase) && EmekliGeminiModelleri.Contains(model))
+                        model = VarsayilanGeminiModel;
 
                     return new YapayZekaYapilandirma(provider, string.IsNullOrWhiteSpace(key) ? null : key.Trim(), model);
                 }
