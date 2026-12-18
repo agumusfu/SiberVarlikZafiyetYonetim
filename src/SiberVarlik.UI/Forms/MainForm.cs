@@ -296,7 +296,7 @@ public class MainForm : XtraForm
             if (_koyuTemaAktif)
                 UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.WXI.Darkness);
             else
-                UserLookAndFeel.Default.SetSkinStyle("WXI");
+                UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.WXI.Default);
 
             _ustAyirici.BackColor = _koyuTemaAktif ? Color.FromArgb(48, 50, 54) : Color.FromArgb(226, 232, 240);
             _viewZafiyetler.RefreshData();
@@ -619,6 +619,10 @@ public class MainForm : XtraForm
         toolbar.Controls.Add(ButonOlustur("Toplu İçe Aktar (JSON/CSV)", (_, _) => ZafiyetTopluIceAktar()));
         toolbar.Controls.Add(ButonOlustur("Güvenli CSV", (_, _) => GuvenliCsvDisaAktar()));
         toolbar.Controls.Add(ButonOlustur("PDF Rapor", (_, _) => GridDisaAktar(_viewZafiyetler, "ZafiyetRaporu.pdf", false)));
+        toolbar.Controls.Add(ButonOlustur("Gruplama Paneli", (_, _) =>
+        {
+            _viewZafiyetler.OptionsView.ShowGroupPanel = !_viewZafiyetler.OptionsView.ShowGroupPanel;
+        }));
 
         _cmbZafiyetDurumFiltre = new ComboBoxEdit { Width = 165, Margin = new Padding(6, 4, 0, 6) };
         _cmbZafiyetDurumFiltre.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
@@ -745,8 +749,8 @@ public class MainForm : XtraForm
         _cmbHizliModel.Properties.TextEditStyle = TextEditStyles.Standard;
         _cmbHizliModel.SelectedIndexChanged += (_, _) => HizliModelSecimiDegisti(saglayiciDegisti: false);
 
-        _btnHizliOllamaTara = ButonOlustur("Ollama Tara", async (_, _) => await OllamaModelleriniTaraVeDoldurAsync());
-        _btnHizliOllamaTara.Visible = false;
+        _btnHizliOllamaTara = ButonOlustur("Canlı Modelleri Tara", async (_, _) => await CanliModelleriTaraVeDoldurAsync());
+        _btnHizliOllamaTara.Visible = true;
 
         var btnApiAyar = ButonOlustur("Google Token / Ayarlar", (_, _) =>
             SayfayaGit(6, "Ayarlar ve Denetim", "Google Gemini API token yapılandırması ve sistem denetim günlüğü (Audit Log)", _menuAyarlar));
@@ -798,7 +802,7 @@ public class MainForm : XtraForm
             ReadOnly = true,
             Properties = { Appearance = { Font = new Font("Consolas", 9.75f) }, ScrollBars = ScrollBars.Vertical }
         };
-        _txtAiSohbet.Text = "Yapay Zeka Güvenlik Asistanı hazır.\r\nVarsayılan sağlayıcı Google Gemini (gemini-2.5-flash) olarak yapılandırılmıştır; token girilmemişse yerleşik ML.NET motoru otomatik olarak devreye girer.\r\n";
+        _txtAiSohbet.Text = "Yapay Zeka Güvenlik Asistanı hazır.\r\nVarsayılan sağlayıcı Google Gemini (gemini-3.5-flash-lite) olarak yapılandırılmıştır; token girilmemişse yerleşik ML.NET motoru otomatik olarak devreye girer.\r\n";
 
         kok.Controls.Add(_txtAiSohbet);
         kok.Controls.Add(ustPanel);
@@ -814,20 +818,32 @@ public class MainForm : XtraForm
 
         void RaporKartiEkle(string baslik, string aciklama, string butonMetni, Action islem)
         {
-            var grp = new GroupControl { Text = baslik, Size = new Size(375, 195), Margin = new Padding(0, 0, 14, 14) };
+            var grp = new GroupControl { Text = baslik, Size = new Size(392, 224), Margin = new Padding(0, 0, 14, 14) };
             var icDuzen = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
                 RowCount = 2,
-                Padding = new Padding(12, 10, 12, 12)
+                Padding = new Padding(14, 12, 14, 14)
             };
             icDuzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             icDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            var lbl = EtiketOlustur(aciklama, new Font("Segoe UI", 9.25f), Color.Gray);
-            lbl.Dock = DockStyle.Fill;
-            lbl.AutoSizeMode = LabelAutoSizeMode.Vertical;
+            var lbl = new LabelControl
+            {
+                Text = aciklama,
+                Dock = DockStyle.Fill,
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Padding = new Padding(0, 2, 0, 6)
+            };
+            lbl.Appearance.Font = new Font("Segoe UI", 9.25f);
+            lbl.Appearance.ForeColor = Color.Gray;
+            lbl.Appearance.Options.UseFont = true;
+            lbl.Appearance.Options.UseForeColor = true;
+            lbl.Appearance.Options.UseTextOptions = true;
+            lbl.Appearance.TextOptions.HotkeyPrefix = HKeyPrefix.None;
+            lbl.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            lbl.Appearance.TextOptions.VAlignment = VertAlignment.Top;
 
             var btn = ButonOlustur(butonMetni, (_, _) => islem());
             btn.Margin = new Padding(0, 8, 0, 0);
@@ -861,6 +877,12 @@ public class MainForm : XtraForm
             "SQLite Online Backup API ile aktif bağlantı bozulmadan veritabanının eksiksiz yedeğini alır.",
             "Veritabanı Yedeği Al (.db)",
             VeritabaniYedegiAl);
+
+        RaporKartiEkle(
+            "Veritabanı Yedekten Geri Yükleme",
+            "Daha önce alınmış geçerli bir SQLite (.db) yedeğini başlık doğrulamasıyla güvenli biçimde geri yükler.",
+            "Yedekten Geri Yükle (.db)",
+            VeritabaniYedektenGeriYukle);
 
         RaporKartiEkle(
             "Örnek Tarama Şablonu (JSON)",
@@ -927,8 +949,8 @@ public class MainForm : XtraForm
         var modelSatiri = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 8) };
         _cmbAiModel = new ComboBoxEdit { Width = 340, Margin = new Padding(0, 2, 10, 0) };
         _cmbAiModel.Properties.TextEditStyle = TextEditStyles.Standard;
-        _btnAyarOllamaTara = ButonOlustur("Yüklü Ollama Modellerini Tara", async (_, _) => await OllamaModelleriniTaraVeDoldurAsync());
-        _btnAyarOllamaTara.Visible = false;
+        _btnAyarOllamaTara = ButonOlustur("Canlı Modelleri Tara", async (_, _) => await CanliModelleriTaraVeDoldurAsync());
+        _btnAyarOllamaTara.Visible = true;
         modelSatiri.Controls.Add(_cmbAiModel);
         modelSatiri.Controls.Add(_btnAyarOllamaTara);
 
@@ -936,36 +958,19 @@ public class MainForm : XtraForm
         _lblAiSaglayiciNot.Margin = new Padding(0, 0, 0, 8);
 
         var butonSatiri = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 2, 0, 0) };
-        butonSatiri.Controls.Add(ButonOlustur("Ayarları Kaydet", (_, _) =>
-        {
-            try
-            {
-                string saglayici = _cmbAiSaglayici.SelectedItem?.ToString() ?? "Gemini";
-                string? girilenAnahtar = string.IsNullOrWhiteSpace(_txtApiKey.Text)
-                    ? YerelAyarYoneticisi.YapayZekaAyarlariniOku().ApiKey
-                    : _txtApiKey.Text;
-                if (saglayici is "Auto" or "Ollama")
-                    girilenAnahtar = string.Empty;
-
-                YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(saglayici, girilenAnahtar, _cmbAiModel.Text);
-                _yapayZekaServisi.YapilandirmayiYenile();
-                AiSecicileriniSenkronizeEt();
-                _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, $"Yapay zeka yapılandırıldı: {saglayici} ({_yapayZekaServisi.AktifModel})");
-                DenetimGunlugunuYenile();
-                XtraMessageBox.Show($"Yapılandırma kaydedildi.\nAktif Mod: {_yapayZekaServisi.AktifModAdi}", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show(ex.Message, "Doğrulama Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }, birincilVurgu: true));
+        butonSatiri.Controls.Add(ButonOlustur("Ayarları Kaydet", (_, _) => AiAyarlariniKaydet(bildirimGoster: true), birincilVurgu: true));
 
         butonSatiri.Controls.Add(ButonOlustur("Bağlantıyı Test Et", async (_, _) =>
         {
             try
             {
+                // Kullanıcı Kaydet'e basmadan Test'e bastıysa mevcut formdaki token/modeli otomatik kaydet
+                if (!AiAyarlariniKaydet(bildirimGoster: false))
+                    return;
+
                 Cursor = Cursors.WaitCursor;
                 var (basarili, mesaj) = await _yapayZekaServisi.BaglantiyiTestEtAsync();
+                AiSecicileriniSenkronizeEt();
                 XtraMessageBox.Show(mesaj, "Yapay Zeka Bağlantı Testi", MessageBoxButtons.OK, basarili ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             }
             finally
@@ -1034,13 +1039,14 @@ public class MainForm : XtraForm
     private void AyarAlanDurumlariniGuncelle(string saglayici)
     {
         bool anahtarGerekli = saglayici is "Gemini" or "Groq" or "OpenRouter";
-        bool ollamaMi = saglayici.Equals("Ollama", StringComparison.OrdinalIgnoreCase);
+        bool canliTaramaDestekli = saglayici.Equals("Ollama", StringComparison.OrdinalIgnoreCase)
+            || saglayici.Equals("Gemini", StringComparison.OrdinalIgnoreCase);
 
         _txtApiKey.Enabled = anahtarGerekli;
         _cmbAiModel.Enabled = !saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase);
         _cmbHizliModel.Enabled = !saglayici.Equals("Auto", StringComparison.OrdinalIgnoreCase);
-        _btnAyarOllamaTara.Visible = ollamaMi;
-        _btnHizliOllamaTara.Visible = ollamaMi;
+        _btnAyarOllamaTara.Visible = canliTaramaDestekli;
+        _btnHizliOllamaTara.Visible = canliTaramaDestekli;
 
         _txtApiKey.Properties.NullValuePrompt = !anahtarGerekli
             ? "Bu mod için API tokenı gerekmez"
@@ -1105,11 +1111,77 @@ public class MainForm : XtraForm
         }
     }
 
-    private async Task OllamaModelleriniTaraVeDoldurAsync()
+    private bool AiAyarlariniKaydet(bool bildirimGoster)
+    {
+        try
+        {
+            string saglayici = _cmbAiSaglayici.SelectedItem?.ToString() ?? "Gemini";
+            string? girilenAnahtar = string.IsNullOrWhiteSpace(_txtApiKey.Text)
+                ? YerelAyarYoneticisi.YapayZekaAyarlariniOku().ApiKey
+                : _txtApiKey.Text;
+            if (saglayici is "Auto" or "Ollama")
+                girilenAnahtar = string.Empty;
+
+            YerelAyarYoneticisi.YapayZekaAyarlariniKaydet(saglayici, girilenAnahtar, _cmbAiModel.Text);
+            _yapayZekaServisi.YapilandirmayiYenile();
+            AiSecicileriniSenkronizeEt();
+
+            if (bildirimGoster)
+            {
+                _denetimService.KayitEkle(DenetimOlayTipi.Guncelleme, "Ayarlar", null, $"Yapay zeka yapılandırıldı: {saglayici} ({_yapayZekaServisi.AktifModel})");
+                DenetimGunlugunuYenile();
+                XtraMessageBox.Show($"Yapılandırma kaydedildi.\nAktif Mod: {_yapayZekaServisi.AktifModAdi}", "Ayarlar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show(ex.Message, "Doğrulama Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+    }
+
+    private async Task CanliModelleriTaraVeDoldurAsync()
     {
         try
         {
             Cursor = Cursors.WaitCursor;
+            string saglayici = _cmbAiSaglayici.SelectedItem?.ToString() ?? _yapayZekaServisi.AktifSaglayici;
+
+            if (saglayici.Equals("Gemini", StringComparison.OrdinalIgnoreCase))
+            {
+                string? anahtar = !string.IsNullOrWhiteSpace(_txtApiKey.Text)
+                    ? _txtApiKey.Text
+                    : YerelAyarYoneticisi.YapayZekaAyarlariniOku().ApiKey;
+
+                if (string.IsNullOrWhiteSpace(anahtar))
+                {
+                    XtraMessageBox.Show("Google modellerini listelemek için önce Ayarlar kısmından Google API tokenınızı giriniz.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var geminiModelleri = await _yapayZekaServisi.CanliGeminiModelleriniGetirAsync(anahtar);
+                if (geminiModelleri.Count == 0)
+                {
+                    XtraMessageBox.Show("Google API üzerinden aktif model listesi alınamadı. Tokenınızı ve internet bağlantınızı kontrol edin.", "Google Model Taraması", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                _aiArayuzSenkronizeEdiliyor = true;
+                try
+                {
+                    ModelListesiniDoldur(_cmbAiModel, "Gemini", _cmbAiModel.Text, geminiModelleri);
+                    ModelListesiniDoldur(_cmbHizliModel, "Gemini", _cmbHizliModel.Text, geminiModelleri);
+                }
+                finally
+                {
+                    _aiArayuzSenkronizeEdiliyor = false;
+                }
+
+                XtraMessageBox.Show($"Google hesabınızla uyumlu {geminiModelleri.Count} aktif metin modeli listeye eklendi.", "Google Modelleri", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             var bulunanlar = await _yapayZekaServisi.YerelOllamaModelleriniGetirAsync();
             if (bulunanlar.Count == 0)
             {
@@ -1876,6 +1948,37 @@ public class MainForm : XtraForm
             {
                 XtraMessageBox.Show(ex.Message, "Yedekleme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+    }
+
+    private void VeritabaniYedektenGeriYukle()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Geri Yüklenecek SQLite Yedeğini Seç",
+            Filter = "SQLite Veritabanı (*.db;*.sqlite)|*.db;*.sqlite"
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        if (XtraMessageBox.Show(
+            "Mevcut veritabanı seçtiğiniz yedek ile değiştirilecektir. Devam etmek istiyor musunuz?",
+            "Geri Yükleme Onayı",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning) != DialogResult.Yes)
+            return;
+
+        try
+        {
+            VeritabaniYedeklemeYardimcisi.YedektenGeriYukle(dialog.FileName, _dbFactory.VeritabaniYolu);
+            _denetimService.KayitEkle(DenetimOlayTipi.Yedekleme, "Veritabani", null, $"SQLite yedekten geri yüklendi: {Path.GetFileName(dialog.FileName)}");
+            TumVerileriYenile();
+            XtraMessageBox.Show("Veritabanı seçilen yedekten başarıyla geri yüklendi.", "Geri Yükleme", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show(ex.Message, "Geri Yükleme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
