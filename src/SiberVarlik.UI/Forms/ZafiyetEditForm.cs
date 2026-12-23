@@ -47,8 +47,8 @@ public class ZafiyetEditForm : XtraForm
 
         Text = mevcutZafiyet == null ? "Yeni Zafiyet Kaydı Ekle" : "Zafiyet Kaydını Düzenle";
         Icon = LogoUretici.UygulamaIkonuOlustur();
-        Size = new Size(680, 670);
-        MinimumSize = new Size(630, 620);
+        Size = new Size(740, 795);
+        MinimumSize = new Size(690, 745);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -104,8 +104,8 @@ public class ZafiyetEditForm : XtraForm
         _btnNvdCek = new SimpleButton
         {
             Text = "NIST NVD'den Çek",
-            Width = 155,
-            Height = 30,
+            Width = 200,
+            Height = 32,
             Visible = _nvdServisi != null
         };
         _btnNvdCek.Click += async (_, _) => await NvdCveSorgulaAsync();
@@ -161,8 +161,8 @@ public class ZafiyetEditForm : XtraForm
         var btnAiTahmin = new SimpleButton
         {
             Text = "ML.NET ile Kategori ve CVSS Tahmin Et",
-            Height = 32,
-            Width = 290,
+            Height = 34,
+            Width = 345,
             Visible = _yapayZekaServisi != null,
             Margin = new Padding(0, 0, 0, 6)
         };

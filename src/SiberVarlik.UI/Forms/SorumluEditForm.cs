@@ -23,8 +23,8 @@ public class SorumluEditForm : XtraForm
         _mevcut = mevcut;
         Text = mevcut == null ? "Yeni Güvenlik Sorumlusu Ekle" : "Güvenlik Sorumlusunu Düzenle";
         Icon = LogoUretici.UygulamaIkonuOlustur();
-        Size = new Size(530, 355);
-        MinimumSize = new Size(500, 340);
+        Size = new Size(560, 425);
+        MinimumSize = new Size(520, 400);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

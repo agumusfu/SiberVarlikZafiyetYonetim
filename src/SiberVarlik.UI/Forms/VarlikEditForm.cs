@@ -36,8 +36,8 @@ public class VarlikEditForm : XtraForm
         _mevcutVarlik = mevcutVarlik;
         Text = mevcutVarlik == null ? "Yeni Siber Varlık Ekle" : "Siber Varlık Düzenle";
         Icon = LogoUretici.UygulamaIkonuOlustur();
-        Size = new Size(580, 520);
-        MinimumSize = new Size(540, 490);
+        Size = new Size(600, 595);
+        MinimumSize = new Size(560, 560);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -116,7 +116,7 @@ public class VarlikEditForm : XtraForm
         r++;
 
         _lblOzel2 = Etiket("Açık Port Sayısı:");
-        _pnlOzel2 = new PanelControl { Dock = DockStyle.Fill, Height = 30, BorderStyle = BorderStyles.NoBorder, Margin = new Padding(0, 0, 0, 10) };
+        _pnlOzel2 = new PanelControl { Dock = DockStyle.Fill, Height = 36, BorderStyle = BorderStyles.NoBorder, Margin = new Padding(0, 0, 0, 10) };
         _txtOzel2 = new TextEdit { Dock = DockStyle.Fill };
         _spnPort = new SpinEdit { Dock = DockStyle.Fill };
         _spnPort.Properties.IsFloatValue = false;

@@ -28,8 +28,8 @@ public class YuzeyTaramaForm : XtraForm
 
         Text = $"Güvenlik Yüzeyi ve TLS Denetimi — {sonuc.VarlikAdi}";
         Icon = LogoUretici.UygulamaIkonuOlustur();
-        Size = new Size(860, 650);
-        MinimumSize = new Size(760, 560);
+        Size = new Size(980, 680);
+        MinimumSize = new Size(880, 600);
         StartPosition = FormStartPosition.CenterParent;
 
         ArayuzuOlustur();
@@ -63,7 +63,7 @@ public class YuzeyTaramaForm : XtraForm
         var anaPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16) };
 
         // Üst Özet Kutusu
-        var grpOzet = new GroupControl { Text = "Hedef Varlık ve TLS / SSL Sertifika Özeti", Dock = DockStyle.Top, Height = 152 };
+        var grpOzet = new GroupControl { Text = "Hedef Varlık ve TLS / SSL Sertifika Özeti", Dock = DockStyle.Top, Height = 192 };
         var ozetDuzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(12, 8, 12, 8) };
         for (int i = 0; i < 3; i++) ozetDuzen.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
@@ -101,7 +101,7 @@ public class YuzeyTaramaForm : XtraForm
         grid.MainView = view;
         view.OptionsBehavior.Editable = false;
         view.OptionsView.ShowGroupPanel = false;
-        view.OptionsView.ColumnAutoWidth = false;
+        view.OptionsView.ColumnAutoWidth = true;
         view.OptionsView.EnableAppearanceEvenRow = true;
         view.RowHeight = 30;
 
@@ -129,14 +129,11 @@ public class YuzeyTaramaForm : XtraForm
         };
 
         view.PopulateColumns();
-        if (view.Columns["Port"] != null) view.Columns["Port"].Caption = "TCP Port";
-        if (view.Columns["Servis"] != null) view.Columns["Servis"].Caption = "Servis";
-        if (view.Columns["Durum"] != null) view.Columns["Durum"].Caption = "Durum";
-        if (view.Columns["Risk"] != null) view.Columns["Risk"].Caption = "Risk Seviyesi";
-        if (view.Columns["Aciklama"] != null) view.Columns["Aciklama"].Caption = "Güvenlik Değerlendirmesi";
-        view.BestFitColumns();
-        foreach (DevExpress.XtraGrid.Columns.GridColumn col in view.Columns)
-            col.Width = Math.Clamp(col.Width + 24, 90, 460);
+        if (view.Columns["Port"] != null) { view.Columns["Port"].Caption = "TCP Port"; view.Columns["Port"].Width = 85; }
+        if (view.Columns["Servis"] != null) { view.Columns["Servis"].Caption = "Servis"; view.Columns["Servis"].Width = 105; }
+        if (view.Columns["Durum"] != null) { view.Columns["Durum"].Caption = "Durum"; view.Columns["Durum"].Width = 85; }
+        if (view.Columns["Risk"] != null) { view.Columns["Risk"].Caption = "Risk Seviyesi"; view.Columns["Risk"].Width = 120; }
+        if (view.Columns["Aciklama"] != null) { view.Columns["Aciklama"].Caption = "Güvenlik Değerlendirmesi"; view.Columns["Aciklama"].Width = 480; }
 
         grpPortlar.Controls.Add(grid);
 
@@ -155,8 +152,8 @@ public class YuzeyTaramaForm : XtraForm
         var btnZafiyeteDonustur = new SimpleButton
         {
             Text = "Bulguları Zafiyete Dönüştür",
-            Width = 225,
-            Height = 34,
+            Width = 285,
+            Height = 36,
             Enabled = _sonuc.GuvenlikBulgulari.Count > 0,
             Margin = new Padding(0, 0, 10, 0)
         };

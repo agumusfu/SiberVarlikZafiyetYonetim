@@ -713,12 +713,13 @@ public class MainForm : XtraForm
     {
         var kok = new Panel();
 
-        var ustPanel = new PanelControl { Dock = DockStyle.Top, AutoSize = true, BorderStyle = BorderStyles.Simple, Padding = new Padding(14, 12, 14, 10) };
+        var ustPanel = new PanelControl { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BorderStyle = BorderStyles.Simple, Padding = new Padding(14, 12, 14, 12) };
 
         var ustDuzen = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.Fill,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
             RowCount = 4
         };
@@ -1866,8 +1867,32 @@ public class MainForm : XtraForm
 
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
-            if (excelMi) view.ExportToXlsx(dialog.FileName);
-            else view.ExportToPdf(dialog.FileName);
+            if (excelMi)
+            {
+                view.ExportToXlsx(dialog.FileName);
+            }
+            else
+            {
+                view.OptionsPrint.AutoWidth = true;
+                view.OptionsPrint.UsePrintStyles = true;
+                view.AppearancePrint.Row.Options.UseTextOptions = true;
+                view.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
+                view.OptionsView.RowAutoHeight = true;
+
+                using var ps = new PrintingSystem();
+                using var link = new PrintableComponentLink(ps)
+                {
+                    Component = view.GridControl,
+                    Landscape = true,
+                    PaperKind = DevExpress.Drawing.Printing.DXPaperKind.A4,
+                    Margins = new System.Drawing.Printing.Margins(25, 25, 45, 45)
+                };
+                link.PageHeaderFooter = new PageHeaderFooter(
+                    new PageHeaderArea(new[] { "Siber Varlık ve Zafiyet Yönetim Sistemi — Tablo Raporu", string.Empty, DateTime.Now.ToString("dd.MM.yyyy HH:mm") }, new Font("Segoe UI Semibold", 10f), BrickAlignment.Near),
+                    new PageFooterArea(new[] { "Kurumsal Güvenlik Raporu", string.Empty, "[Page # of Pages #]" }, new Font("Segoe UI", 8.5f), BrickAlignment.Near));
+                link.CreateDocument();
+                link.ExportToPdf(dialog.FileName);
+            }
 
             _denetimService.KayitEkle(DenetimOlayTipi.DisaAktarma, "Rapor", null, $"Tablo dışa aktarıldı: {Path.GetFileName(dialog.FileName)}");
             XtraMessageBox.Show($"Rapor kaydedildi:\n{dialog.FileName}", "Dışa Aktarma", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1876,15 +1901,25 @@ public class MainForm : XtraForm
 
     private void GridBaskiOnizleme(GridControl grid, string raporBasligi)
     {
+        if (grid.MainView is GridView gv)
+        {
+            gv.OptionsPrint.AutoWidth = true;
+            gv.OptionsPrint.UsePrintStyles = true;
+            gv.AppearancePrint.Row.Options.UseTextOptions = true;
+            gv.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
+            gv.OptionsView.RowAutoHeight = true;
+        }
         using var ps = new PrintingSystem();
         using var link = new PrintableComponentLink(ps)
         {
             Component = grid,
-            Landscape = true
+            Landscape = true,
+            PaperKind = DevExpress.Drawing.Printing.DXPaperKind.A4,
+            Margins = new System.Drawing.Printing.Margins(25, 25, 45, 45)
         };
         link.PageHeaderFooter = new PageHeaderFooter(
             new PageHeaderArea(new[] { raporBasligi, string.Empty, DateTime.Now.ToString("dd.MM.yyyy HH:mm") }, new Font("Segoe UI Semibold", 10f), BrickAlignment.Near),
-            new PageFooterArea(new[] { "Siber Varlık ve Zafiyet Yönetim Sistemi", string.Empty, "Sayfa [Page # / Pages #]" }, new Font("Segoe UI", 8.5f), BrickAlignment.Near));
+            new PageFooterArea(new[] { "Siber Varlık ve Zafiyet Yönetim Sistemi", string.Empty, "[Page # of Pages #]" }, new Font("Segoe UI", 8.5f), BrickAlignment.Near));
         link.CreateDocument();
         link.ShowRibbonPreviewDialog(UserLookAndFeel.Default);
     }
