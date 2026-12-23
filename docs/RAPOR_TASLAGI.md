@@ -189,7 +189,7 @@ classDiagram
 
 1. **EF Core Uzun Ömürlü DbContext Tracking Çakışması:** Tek paylaşımlı `AppDbContext` yerine işlem bazlı kısa ömürlü bağlam üreten `AppDbContextFactory` mimarisine geçilerek çakışmalar giderildi.
 2. **Önceki Sürüm SQLite Şemasıyla Uyumluluk:** `DatabaseSeeder` içine `PRAGMA table_info` tabanlı otomatik şema yükseltici eklendi ve entegrasyon testiyle doğrulandı.
-3. **Uygulama Güvenliği Denetimi (44 xUnit Testi ile Doğrulandı):**
+3. **Uygulama Güvenliği Denetimi (58 xUnit Testi ile Doğrulandı):**
    - **API Anahtarı Sızıntısı Riski:** Gemini API anahtarı URL query string'den kaldırılıp `x-goog-api-key` HTTP başlığına taşındı; model adı path traversal'a karşı regex ile sınırlandırıldı.
    - **CSV Formula Injection (DDE):** Boşlukla başlayanlar dahil `=`, `+`, `-`, `@` karakterli hücreler güvenli CSV aktarımında etkisizleştirildi.
    - **HTML Rapor XSS ve URL Şema Enjeksiyonu:** HTML çıktılarının tamamı `HtmlEncode` edildi; `WebUygulamaVarlik.Url` alanında `javascript:` ve `file:` şemaları engellendi.
@@ -199,7 +199,7 @@ classDiagram
 
 ## 8. Sonuç, GitHub Bağlantısı ve Kaynaklar
 
-Proje; tüm OOP gereksinimlerini, 5 ilişkisel tablolu EF Core SQLite veritabanını, modern DevExpress WinForms arayüzünü, varsayılan Google Gemini + yerleşik ML.NET yapay zeka entegrasyonunu, canlı NIST NVD 2.0 CVE sorgulamasını, paralel TCP port / TLS sertifika denetçisini, toplu JSON/CSV içe aktarımını ve 55 otomatik fonksiyonel/güvenlik testini eksiksiz karşılayacak şekilde tamamlanmıştır.
+Proje; tüm OOP gereksinimlerini, 5 ilişkisel tablolu EF Core SQLite veritabanını, modern DevExpress WinForms arayüzünü, varsayılan Google Gemini + yerleşik ML.NET yapay zeka entegrasyonunu, canlı NIST NVD 2.0 CVE sorgulamasını, paralel TCP port / TLS sertifika denetçisini, toplu JSON/CSV içe aktarımını, Windows kurulum sihirbazını (`SiberVarlik_Setup.exe`) ve **58 otomatik fonksiyonel/güvenlik testini** eksiksiz karşılayacak şekilde tamamlanmıştır. Tam resimli resmi proje raporu `docs/250542016_Abdullah_Gumus_Proje_Raporu.docx` ve `docs/250542016_Abdullah_Gumus_Proje_Raporu.pdf` dosyalarında yer almaktadır.
 
 - **GitHub Deposu:** https://github.com/agumusfu/SiberVarlikZafiyetYonetim
 - **Yapay Zeka Kullanım Beyanı:** Uygulama içinde Google Gemini API destekli güvenlik asistanı ve zafiyet çözüm önerisi modülü geliştirilmiş; ayrıca yazılım geliştirme, güvenlik testi ve dokümantasyon süreçlerinde yapay zeka kod asistanından yararlanılmıştır.

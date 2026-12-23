@@ -48,18 +48,36 @@ SiberVarlikZafiyetYonetim/
 │   ├── SiberVarlik.Core/       # Soyut sınıflar, 4 alt varlık sınıfı, kapsülleme, Strategy/Repository arayüzleri, DTO & istisnalar
 │   ├── SiberVarlik.Data/       # AppDbContext (SQLite + TPH), AppDbContextFactory, GenericRepository<T>, Seeder, Online Backup
 │   ├── SiberVarlik.Business/   # Servisler, Risk Stratejileri, ML.NET, Gemini/LLM, NIST NVD, Bulk Import, Port/TLS Denetçi
-│   └── SiberVarlik.UI/         # Modern DevExpress WinForms arayüzü, vektörel logo/ikonlar, Yüzey Tarama & CRUD formları
+│   ├── SiberVarlik.UI/         # Modern DevExpress WinForms arayüzü, vektörel logo/ikonlar, Yüzey Tarama & CRUD formları
+│   └── SiberVarlik.Setup/      # 4 adımlı Windows kurulum sihirbazı (Setup.exe) projesi
 ├── tests/
-│   └── SiberVarlik.Tests/      # 55 adet xUnit OOP, entegrasyon ve uygulama güvenliği testi
+│   └── SiberVarlik.Tests/      # 58 adet xUnit OOP, entegrasyon ve uygulama güvenliği testi
+├── scripts/
+│   └── build_setup.ps1         # Release publish + AppPayload.zip + tek dosya SiberVarlik_Setup.exe üretici
 ├── docs/
-│   └── RAPOR_TASLAGI.md        # Dönem projesi yazılı rapor taslağı
+│   ├── 250542016_Abdullah_Gumus_Proje_Raporu.docx  # Resmi YMH219 dönem projesi raporu (Word)
+│   ├── 250542016_Abdullah_Gumus_Proje_Raporu.pdf   # Resmi YMH219 dönem projesi raporu (PDF)
+│   ├── ornek_zafiyet_raporu.pdf                    # Uygulamanın ürettiği gerçek PDF çıktı örneği
+│   ├── images/                                     # 7 UML/Gantt/ER diyagramı, 14 uygulama ve 4 kurulum ekran görüntüsü
+│   └── RAPOR_TASLAGI.md                            # Markdown özet rapor
 ├── appsettings.example.json    # Örnek yapılandırma şablonu (gerçek token içermez)
 └── SiberVarlikZafiyetYonetim.sln
 ```
 
-## 5. Kurulum, Çalıştırma ve Test
+## 5. Ekran Görüntüleri
 
-### Çalıştırma
+![Genel Bakış — Açık Tema](docs/images/ui/01_dashboard_acik.png)
+![Genel Bakış — Koyu Tema](docs/images/ui/02_dashboard_koyu.png)
+
+## 6. Kurulum, Çalıştırma ve Test
+
+### Windows Kurulum Paketi (`Setup.exe`) Oluşturma
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_setup.ps1
+# Çıktı: setup/SiberVarlik_Setup.exe
+```
+
+### Kaynak Koddan Çalıştırma
 ```powershell
 git clone https://github.com/agumusfu/SiberVarlikZafiyetYonetim.git
 cd SiberVarlikZafiyetYonetim

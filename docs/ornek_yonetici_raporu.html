@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8">
+<title>Siber Varlık ve Zafiyet Yönetim Raporu</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; margin: 32px; background: #ffffff; }
+  h1 { font-size: 22px; margin-bottom: 4px; color: #0f172a; }
+  .meta { color: #64748b; font-size: 13px; margin-bottom: 24px; }
+  .kpis { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+  .kpi { border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; min-width: 150px; background: #f8fafc; }
+  .kpi-label { font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; margin-bottom: 28px; font-size: 13px; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; }
+  .badge-kritik { color: #b91c1c; font-weight: 700; }
+  .badge-yuksek { color: #c2410c; font-weight: 600; }
+</style>
+</head><body>
+<h1>Siber Varlık ve Zafiyet Yönetimi — Yönetici Özet Raporu</h1>
+<div class="meta">Oluşturulma: 23.12.2026 08:24 · Risk Stratejisi: SLA Ağırlıklı Kurumsal Risk</div>
+<div class="kpis">
+<div class="kpi"><div class="kpi-label">Güvenlik Puanı</div><div class="kpi-value">53/100 (D)</div></div>
+<div class="kpi"><div class="kpi-label">Toplam Varlık</div><div class="kpi-value">6</div></div>
+<div class="kpi"><div class="kpi-label">Açık Zafiyet</div><div class="kpi-value">5</div></div>
+<div class="kpi"><div class="kpi-label">Kritik Açık</div><div class="kpi-value">2</div></div>
+<div class="kpi"><div class="kpi-label">SLA İhlali</div><div class="kpi-value">3</div></div>
+<div class="kpi"><div class="kpi-label">Ortalama CVSS</div><div class="kpi-value">7,90</div></div>
+<div class="kpi"><div class="kpi-label">Çözüm Oranı</div><div class="kpi-value">%16,7</div></div>
+</div>
+<h2>En Riskli Varlıklar</h2>
+<table><thead><tr><th>Varlık Adı</th><th>Tip</th><th>IP Adresi</th><th>Açık Zafiyet</th><th>SLA İhlali</th><th>Çarpan</th><th>Risk Skoru</th></tr></thead><tbody>
+<tr><td>FW-EDGE-01 (Dış Kenar G&#252;venlik Duvarı)</td><td>Ağ Cihazı</td><td>192.168.100.1</td><td>1</td><td>1</td><td>2,10x</td><td><strong>27,47</strong></td></tr>
+<tr><td>PRD-APP-01 (Ana Uygulama Sunucusu)</td><td>Sunucu</td><td>10.20.1.15</td><td>1</td><td>1</td><td>1,78x</td><td><strong>25,08</strong></td></tr>
+<tr><td>&#214;ğrenci Bilgi Sistemi Portalı</td><td>Web Uygulaması</td><td>10.20.5.42</td><td>1</td><td>1</td><td>1,55x</td><td><strong>15,89</strong></td></tr>
+<tr><td>RPT-MSSQL-02 (Arşiv ve Raporlama DB)</td><td>Veritabanı</td><td>10.20.2.35</td><td>1</td><td>0</td><td>1,85x</td><td><strong>14,06</strong></td></tr>
+<tr><td>PRD-PGSQL-01 (Kurumsal Ana Veritabanı)</td><td>Veritabanı</td><td>10.20.2.30</td><td>1</td><td>0</td><td>1,75x</td><td><strong>8,40</strong></td></tr>
+<tr><td>PRD-AD-01 (Active Directory)</td><td>Sunucu</td><td>10.20.1.10</td><td>0</td><td>0</td><td>1,96x</td><td><strong>0,00</strong></td></tr>
+</tbody></table>
+<h2>Zafiyet Listesi</h2>
+<table><thead><tr><th>CVE</th><th>Başlık</th><th>Kategori</th><th>CVSS</th><th>Seviye</th><th>Durum</th><th>SLA</th><th>Varlık</th><th>Sorumlu</th></tr></thead><tbody>
+<tr><td>CVE-2026-2194</td><td>OpenSSH Uzaktan Kod &#199;alıştırma Zafiyeti</td><td>IsletimSistemi</td><td class="badge-kritik">9,8</td><td>Kritik</td><td>Acik</td><td>Aşıldı</td><td>PRD-APP-01 (Ana Uygulama Sunucusu)</td><td>Emre Yılmaz</td></tr>
+<tr><td>CVE-2025-48102</td><td>SSL VPN Web Portal Yetki Y&#252;kseltme</td><td>Ag</td><td class="badge-kritik">9,1</td><td>Kritik</td><td>Inceleniyor</td><td>Aşıldı</td><td>FW-EDGE-01 (Dış Kenar G&#252;venlik Duvarı)</td><td>Mehmet Demir</td></tr>
+<tr><td>CVE-2026-1105</td><td>Raporlama Mod&#252;l&#252;nde SQL Enjeksiyonu</td><td>WebUygulama</td><td class="badge-yuksek">8,2</td><td>Yuksek</td><td>Cozuluyor</td><td>Aşıldı</td><td>&#214;ğrenci Bilgi Sistemi Portalı</td><td>Elif Şahin</td></tr>
+<tr><td>CVE-2026-3044</td><td>Veritabanı Şifrelemesiz Disk Depolama ve Zayıf Yetkilendirme</td><td>Veritabani</td><td class="badge-yuksek">7,6</td><td>Yuksek</td><td>Acik</td><td>Normal</td><td>RPT-MSSQL-02 (Arşiv ve Raporlama DB)</td><td>Zeynep Kaya</td></tr>
+<tr><td>CVE-2025-33210</td><td>Zayıf TLS 1.1 Şifreleme Paketi Etkin</td><td>Kriptografi</td><td class="">5,9</td><td>Orta</td><td>Cozuldu</td><td>Normal</td><td>PRD-AD-01 (Active Directory)</td><td>Zeynep Kaya</td></tr>
+<tr><td>ZAF-2026-014</td><td>PostgreSQL İstemci Bağlantılarında Zorunlu SSL Eksikliği</td><td>Yapilandirma</td><td class="">4,8</td><td>Orta</td><td>Inceleniyor</td><td>Normal</td><td>PRD-PGSQL-01 (Kurumsal Ana Veritabanı)</td><td>Emre Yılmaz</td></tr>
+</tbody></table>
+</body></html>
