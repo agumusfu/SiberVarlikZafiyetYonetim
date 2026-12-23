@@ -22,7 +22,13 @@ appsettings.local.json
 .env.*
 secrets.json
 
-# Dışa Aktarılan Geçici Raporlar
+# Dışa Aktarılan Geçici Raporlar ve Kurulum Geçici Dosyaları
 exports/
+artifacts/
+src/SiberVarlik.Setup/Payload/
+setup/*.exe
+setup/*.pdb
+setup/*.dll
 *.xlsx
 *.pdf
+!docs/*.pdf
