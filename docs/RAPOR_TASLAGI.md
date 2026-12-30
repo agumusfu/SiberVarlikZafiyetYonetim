@@ -176,12 +176,13 @@ classDiagram
 
 ## 6. Ekran Görüntüleri ile Uygulamanın Tanıtımı
 
-*(Uygulamayı çalıştırdıktan sonra aşağıdaki ekran görüntülerini rapora ekleyiniz:)*
-- Şekil 1: Genel Bakış (Dashboard) — KPI Kartları, DevExpress Grafikleri ve Risk Stratejisi Değişimi
-- Şekil 2: Siber Varlık Envanteri — 4 Alt Tür, Filtreleme ve Erişilebilirlik Testi
-- Şekil 3: Zafiyet Yönetimi — CVSS/SLA Renklendirme, Aksiyon Geçmişi ve AI Çözüm Önerisi
-- Şekil 4: Güvenlik Ekibi (Sorumlular) ve İş Yükü Takibi
-- Şekil 5: Yapay Zeka Güvenlik Asistanı, Raporlama/Yedekleme ve Denetim Günlüğü (Açık/Koyu Tema)
+Resmi ve tam dönem projesi raporu (`docs/250542016_Abdullah_Gumus_Proje_Raporu.docx` ve `.pdf`) içinde tüm 14 uygulama ekranı ile 4 kurulum sihirbazı adımı yer almaktadır. Başlıca ekran görüntüleri:
+
+- **Genel Bakış (Açık / Koyu Tema):** `docs/images/ui/01_dashboard_acik.png`, `docs/images/ui/02_dashboard_koyu.png`
+- **Siber Varlıklar & Canlı Yüzey/TLS Tarama:** `docs/images/ui/03_siber_varliklar.png`, `docs/images/ui/12_form_yuzey_tarama.png`
+- **Zafiyet Yönetimi & NIST NVD 2.0 / ML.NET Formu:** `docs/images/ui/04_zafiyet_yonetimi.png`, `docs/images/ui/10_form_zafiyet_duzenle.png`
+- **Güvenlik Ekibi, Yapay Zeka Asistanı, Raporlar & Denetim:** `docs/images/ui/05_guvenlik_ekibi.png`, `docs/images/ui/06_yapay_zeka.png`, `docs/images/ui/07_raporlar_yedekleme.png`, `docs/images/ui/08_ayarlar_denetim.png`
+- **Gerçek PDF ve HTML Çıktıları:** `docs/ornek_zafiyet_raporu.pdf`, `docs/ornek_yonetici_raporu.html`
 
 ---
 

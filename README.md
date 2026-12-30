@@ -61,6 +61,9 @@ SiberVarlikZafiyetYonetim/
 │   ├── 250542016_Abdullah_Gumus_Sunum.pdf          # 12 slaytlık detaylı 16:9 sunum (PDF yedek)
 │   ├── 250542016_Abdullah_Gumus_Kisa_Sunum.pptx    # 8 slaytlık görsel ağırlıklı kısa özellik sunumu (PowerPoint)
 │   ├── 250542016_Abdullah_Gumus_Kisa_Sunum.pdf     # 8 slaytlık görsel ağırlıklı kısa özellik sunumu (PDF yedek)
+│   ├── SUNUM_NOTU_YAZILI.md                        # Sadece yazılı kısa sunum konuşma notu (Markdown)
+│   ├── SUNUM_NOTU_YAZILI.pdf                       # Sadece yazılı 2 sayfalık A4 konuşma kartı (PDF)
+│   ├── SUNUM_NOTU_GORSELLI.pdf                     # Ekran görüntülü 4 sayfalık görsel konuşma rehberi (PDF)
 │   ├── CANLI_DEMO_VE_SUNUM_REHBERI.md              # Dakika dakika canlı demo senaryosu ve 15 jüri soru-cevabı
 │   ├── ornek_zafiyet_raporu.pdf                    # Uygulamanın ürettiği gerçek PDF çıktı örneği
 │   ├── images/                                     # 7 UML/Gantt/ER diyagramı, 14 uygulama ve 4 kurulum ekran görüntüsü
