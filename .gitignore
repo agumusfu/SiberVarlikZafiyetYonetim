@@ -31,4 +31,5 @@ setup/*.pdb
 setup/*.dll
 *.xlsx
 *.pdf
-!docs/*.pdf
+docs/*
+!docs/250542016_Abdullah_Gumus_Proje_Raporu.pdf

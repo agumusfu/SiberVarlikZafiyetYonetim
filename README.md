@@ -55,27 +55,16 @@ SiberVarlikZafiyetYonetim/
 ├── scripts/
 │   └── build_setup.ps1         # Release publish + AppPayload.zip + tek dosya SiberVarlik_Setup.exe üretici
 ├── docs/
-│   ├── 250542016_Abdullah_Gumus_Proje_Raporu.docx  # Resmi YMH219 dönem projesi raporu (Word)
-│   ├── 250542016_Abdullah_Gumus_Proje_Raporu.pdf   # Resmi YMH219 dönem projesi raporu (PDF)
-│   ├── 250542016_Abdullah_Gumus_Sunum.pptx         # 12 slaytlık detaylı 16:9 sunum (konuşmacı notlu PowerPoint)
-│   ├── 250542016_Abdullah_Gumus_Sunum.pdf          # 12 slaytlık detaylı 16:9 sunum (PDF yedek)
-│   ├── 250542016_Abdullah_Gumus_Kisa_Sunum.pptx    # 8 slaytlık görsel ağırlıklı kısa özellik sunumu (PowerPoint)
-│   ├── 250542016_Abdullah_Gumus_Kisa_Sunum.pdf     # 8 slaytlık görsel ağırlıklı kısa özellik sunumu (PDF yedek)
-│   ├── SUNUM_NOTU_YAZILI.md                        # Sadece yazılı kısa sunum konuşma notu (Markdown)
-│   ├── SUNUM_NOTU_YAZILI.pdf                       # Sadece yazılı 2 sayfalık A4 konuşma kartı (PDF)
-│   ├── SUNUM_NOTU_GORSELLI.pdf                     # Ekran görüntülü 4 sayfalık görsel konuşma rehberi (PDF)
-│   ├── CANLI_DEMO_VE_SUNUM_REHBERI.md              # Dakika dakika canlı demo senaryosu ve 15 jüri soru-cevabı
-│   ├── ornek_zafiyet_raporu.pdf                    # Uygulamanın ürettiği gerçek PDF çıktı örneği
-│   ├── images/                                     # 7 UML/Gantt/ER diyagramı, 14 uygulama ve 4 kurulum ekran görüntüsü
-│   └── RAPOR_TASLAGI.md                            # Markdown özet rapor
+│   └── 250542016_Abdullah_Gumus_Proje_Raporu.pdf   # Resmi YMH219 dönem projesi raporu (33 sayfa · UML, ER ve ekran görüntüleri)
 ├── appsettings.example.json    # Örnek yapılandırma şablonu (gerçek token içermez)
 └── SiberVarlikZafiyetYonetim.sln
 ```
 
-## 5. Ekran Görüntüleri
+## 5. Proje Raporu ve Ekran Görüntüleri
 
-![Genel Bakış — Açık Tema](docs/images/ui/01_dashboard_acik.png)
-![Genel Bakış — Koyu Tema](docs/images/ui/02_dashboard_koyu.png)
+Uygulamanın tüm ekran görüntüleri (Açık/Koyu tema Genel Bakış, Siber Varlıklar, Canlı Port/TLS Tarama, Zafiyet Yönetimi, NIST NVD / ML.NET formu, Güvenlik Ekibi, Yapay Zeka Asistanı, Raporlar/Yedekleme, Audit Log, gerçek PDF/HTML çıktıları ve 4 adımlı kurulum sihirbazı) ile 5 UML diyagramı, Gantt şeması ve 5 tablolu ER diyagramı resmi yazılı proje raporunun içinde yer almaktadır:
+
+- **Resmi Dönem Projesi Raporu (PDF):** [docs/250542016_Abdullah_Gumus_Proje_Raporu.pdf](docs/250542016_Abdullah_Gumus_Proje_Raporu.pdf)
 
 ## 6. Kurulum, Çalıştırma ve Test
 
